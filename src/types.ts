@@ -28,6 +28,9 @@ export type FaceStyle = 'original' | 'cartoon' | 'anime'
 /** AR character accessories placed on detected faces. */
 export type FaceCharacter = 'none' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
 
+/** Signature animation style (scene engine), see engine/templates.ts. */
+export type Template = 'cinema' | 'sleigh' | 'classic' | 'snowglobe' | 'singalong' | 'storyboard' | 'papercraft' | 'aurora'
+
 export type FrameStyle = 'none' | 'gold' | 'candy' | 'holly'
 export type AudioSource = 'voice' | 'clip' | 'none'
 

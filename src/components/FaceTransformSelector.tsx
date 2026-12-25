@@ -28,7 +28,7 @@ const CHARACTERS: { id: FaceCharacter; icon: string; label: string }[] = [
 ]
 
 /** Downscale to a sensible upload size (AI models work at ~1024px anyway). */
-async function toUploadJpeg(src: Blob, max = 1024): Promise<Blob> {
+export async function toUploadJpeg(src: Blob, max = 1024): Promise<Blob> {
   const bmp = await createImageBitmap(src)
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const c = document.createElement('canvas')
@@ -39,7 +39,7 @@ async function toUploadJpeg(src: Blob, max = 1024): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Encoding failed'))), 'image/jpeg', 0.9))
 }
 
-async function subjectStill(subject: Subject): Promise<Blob> {
+export async function subjectStill(subject: Subject): Promise<Blob> {
   if (subject.kind === 'image') return toUploadJpeg(await (await fetch(subject.url)).blob())
   const v = createVideo(subject.url)
   await ensureDuration(v)

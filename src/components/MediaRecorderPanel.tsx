@@ -1,7 +1,9 @@
 import { useStore } from '../store'
 import type { AudioSource } from '../types'
 import { CameraCapture } from './CameraCapture'
+import { MovieStarButton } from './MovieStarButton'
 import { QuickShare } from './QuickShare'
+import { TemplatePicker } from './TemplatePicker'
 import { VoiceRecorder } from './VoiceRecorder'
 import { Chips, Section, Slider, Toggle } from './ui'
 
@@ -33,6 +35,11 @@ export function MediaRecorderPanel() {
 
       {subject && !cameraActive && (
         <Section title={mode === 'video' ? 'Ready? 🎉' : 'Your card is ready! 🎉'}>
+          <div className="space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-wide text-white/60">Animation style</div>
+            <TemplatePicker compact />
+          </div>
+          <MovieStarButton />
           <QuickShare />
         </Section>
       )}

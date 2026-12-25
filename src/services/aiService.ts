@@ -11,7 +11,7 @@
 export type AiFacePreset = 'pixar3d' | 'anime' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
 
 export const AI_PRESETS: { id: AiFacePreset; label: string; prompt: string }[] = [
-  { id: 'pixar3d', label: '3D Animated', prompt: 'a 3D animated movie character portrait of the person, big expressive eyes, soft studio lighting, festive Christmas sweater, highly detailed, cute' },
+  { id: 'pixar3d', label: '3D Movie Star', prompt: 'a 3D animated movie character portrait of the person, big expressive eyes, soft studio lighting, festive Christmas sweater, highly detailed, cute' },
   { id: 'anime', label: 'Anime Chibi', prompt: 'cute anime chibi holiday character of the person, pastel colours, Santa hat, sparkles, clean line art' },
   { id: 'santa', label: 'Santa Claus', prompt: 'the person as Santa Claus, red suit with white fur trim, fluffy white beard, rosy cheeks, cozy warm lighting' },
   { id: 'mrsclaus', label: 'Mrs. Claus', prompt: 'the person as Mrs. Claus, red velvet dress with white trim, round gold glasses, warm smile, cozy kitchen' },

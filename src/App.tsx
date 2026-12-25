@@ -13,7 +13,7 @@ import { Credit } from './components/Credit'
 
 const STEP_TITLES = [
   'Choose the size',
-  'Pick a festive scene',
+  'Scene & animation style',
   'Capture you (and your voice)',
   'Transform your face',
   'Decorate & export',
@@ -54,7 +54,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid max-w-7xl gap-4 px-4 pb-44 lg:grid-cols-[minmax(0,1fr)_440px] lg:pb-8">
+      <main className="relative z-10 mx-auto grid max-w-7xl gap-4 [&>*]:min-w-0 px-4 pb-44 lg:grid-cols-[minmax(0,1fr)_440px] lg:pb-8">
         {/* Preview: sticky on top for mobile, sticky column on desktop */}
         <div className="sticky top-0 z-20 -mx-4 bg-pine-900/85 px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="lg:sticky lg:top-4">

@@ -91,3 +91,26 @@ src/
 functions/api/                Google Gemini backend (_google.ts), shared by the Vite dev
                               server and the Cloudflare Pages Functions
 ```
+
+## Animation templates
+
+Pick a signature style on the Background step (or from the chips on the Capture page). Each template is a "scene engine" in `src/engine/templates.ts` that renders the same inputs (scene, processed subject, voice analysis, time). Preview, PNG, looping GIF and video all use it.
+
+| Template | What it does |
+|---|---|
+| 🛷 **Santa's Sleigh Ride** (`src/engine/sleigh.ts`) | You are Santa: your face is feathered into Santa's face inside his own hat brim and beard, in a 3D sleigh pulled by reindeer (Rudolph's nose glows) over scrolling snowy rooftops, tossing presents and leaving a sparkle trail. Video: fly-in → close-up for your voice (starts at 3.2 s) → pull back and fly off across the full moon as a silhouette while the gold title writes in. Art in `public/sprites` (Gemini, green-screen keyed). |
+| 🎞️ **Movie Magic** (default, `src/engine/cinema.ts`) | Opening titles, letterbox and rack focus, slow dolly-in with parallax, lights detected in the scene picture twinkle, soft light rays indoors, depth-of-field snow / dust / glitter by scene mood, warm rim light and colour match on you, a fairy-dust comet over your head, a gold title that writes itself in with a shimmer, film grain and grade. The voice starts as the titles clear. |
+| 🎄 Classic Card | The original layout: you in the scene with snow, lights and frame |
+| 🔮 Snow-Globe Cinema | You and the scene inside a refractive glass globe on a wooden table. Glowing bokeh behind, two layers of swirling snow, and gentle tilt/parallax that follows your head |
+| 🎤 Sing-Along Stage | `AnalyserNode` bands (bass / vocal mids / treble) and syllable onsets drive the fairy lights, star bounce, warm rim glow and golden sparks. A confetti and snow burst fires on the final phrase |
+| 🎬 3-Beat Movie | Wide dolly-in with a letterbox (0–4 s), then your voice greeting in a soft vignette with a lower-third caption, then a close-up sign-off with kinetic text, an ornament reveal and a music swell. 16–20 s for greetings up to about 10 s, longer for longer voices |
+| ✂️ Paper-Craft Diorama | Paper hills, felt trees, a white-bordered paper cut-out of you, presents and hanging stars, with drop shadows, paper grain and 12 fps stop-motion jitter |
+| 🌌 Before & After Aurora | The original photo or clip, then an aurora and candy-cane wipe reveals your festive persona (defaults to cartoon + elf) |
+
+A template's timeline (`defaultTimeline`) sets the video length, a delayed voice start (storyboard), the finale moment and the music swell. GIFs loop seamlessly for every template.
+
+## Movie scenes
+
+`public/scenes/*.jpg` are eight photo-quality scene backgrounds (pre-rendered once with Gemini, about 200 KB each, with 180 px thumbnails), listed in `src/engine/photoScenes.ts` with a mood (`snow`, `indoor`, `tropical`) that Movie Magic uses to pick snow, floating dust or glitter. They are normal image backgrounds, so every template can use them.
+
+The **✨ Make me a 3D movie star (AI)** button on the Capture page sends one still to the `pixar3d` face preset (3D animated-movie character with a Santa hat and Nordic sweater on a plain background that cuts out cleanly).

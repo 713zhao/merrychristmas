@@ -2,6 +2,7 @@
 // the speakers for preview, or a MediaStream for video export.
 
 import { scheduleJingle } from './jingle'
+import type { AudioFeatures } from './layers'
 
 let ctx: AudioContext | null = null
 export function audioContext(): AudioContext {
@@ -50,10 +51,16 @@ export interface MixOptions {
   bgm: { enabled: boolean; volume: number }
   destination: AudioNode
   seconds: number
+  /** start the voice / clip sound this many seconds in (storyboard) */
+  voiceDelay?: number
+  /** swell the music from this moment (storyboard sign-off) */
+  swellAt?: number | null
 }
 
 export interface MixHandle {
   level: () => number
+  /** voice frequency bands + syllable onsets (falls back to the music when there is no voice) */
+  features: () => AudioFeatures
   stop: () => void
 }
 
@@ -63,14 +70,17 @@ export async function startMix(opts: MixOptions): Promise<MixHandle> {
   const master = ac.createGain()
   master.connect(opts.destination)
   const analyser = ac.createAnalyser()
-  analyser.fftSize = 512
+  analyser.fftSize = 1024
+  analyser.smoothingTimeConstant = 0.5
   const buf = new Uint8Array(analyser.fftSize)
+  const freq = new Uint8Array(analyser.frequencyBinCount)
 
   let voiceSrc: AudioNode | null = null
   let bufSrc: AudioBufferSourceNode | null = null
   const voiceGain = ac.createGain()
   voiceGain.gain.value = opts.voiceVolume
   const startAt = ac.currentTime + 0.05
+  const delay = Math.max(0, opts.voiceDelay ?? 0)
   if (opts.voiceBuffer) {
     bufSrc = ac.createBufferSource()
     bufSrc.buffer = opts.voiceBuffer
@@ -78,7 +88,7 @@ export async function startMix(opts: MixOptions): Promise<MixHandle> {
     bufSrc.connect(voiceGain)
     voiceGain.connect(master)
     voiceGain.connect(analyser)
-    bufSrc.start(startAt)
+    bufSrc.start(startAt + delay)
     voiceSrc = bufSrc
   } else if (opts.voiceEl) {
     opts.voiceEl.muted = false
@@ -93,15 +103,35 @@ export async function startMix(opts: MixOptions): Promise<MixHandle> {
   const bgmGain = ac.createGain()
   if (opts.bgm.enabled && opts.bgm.volume > 0) {
     // duck the music under a voice / clip sound so the voice stays clear
-    bgmGain.gain.value = opts.bgm.volume * (voiceSrc ? 0.55 : 1)
+    bgmGain.gain.setValueAtTime(opts.bgm.volume, ac.currentTime)
+    if (voiceSrc) bgmGain.gain.setValueAtTime(opts.bgm.volume * 0.55, startAt + delay)
+    if (opts.swellAt != null) bgmGain.gain.setTargetAtTime(opts.bgm.volume * 1.4, startAt + opts.swellAt, 0.6)
     bgmGain.connect(master)
+    if (!voiceSrc) bgmGain.connect(analyser) // react to the music when there's no voice
     stopBgm = scheduleJingle(ac, bgmGain, startAt, opts.seconds)
   }
   // bring the music back up once the voice has finished
-  const unduck = () => bgmGain.gain.setTargetAtTime(opts.bgm.volume, ac.currentTime, 0.25)
+  const unduck = () => {
+    const swelling = opts.swellAt != null && ac.currentTime >= startAt + opts.swellAt
+    bgmGain.gain.cancelScheduledValues(ac.currentTime)
+    bgmGain.gain.setTargetAtTime(opts.bgm.volume * (swelling ? 1.4 : 1), ac.currentTime, 0.25)
+    if (opts.swellAt != null && !swelling) bgmGain.gain.setTargetAtTime(opts.bgm.volume * 1.4, startAt + opts.swellAt, 0.6)
+  }
   if (bufSrc) bufSrc.onended = unduck
   else opts.voiceEl?.addEventListener('ended', unduck)
 
+  let prevMid = 0
+  let lastOnset = -1
+  const onsets: number[] = []
+  const handleLevel = () => {
+    analyser.getByteTimeDomainData(buf)
+    let sum = 0
+    for (let i = 0; i < buf.length; i++) {
+      const v = (buf[i] - 128) / 128
+      sum += v * v
+    }
+    return Math.min(1, Math.sqrt(sum / buf.length) * 4)
+  }
   return {
     level: () => {
       if (!voiceSrc) return 0
@@ -112,6 +142,30 @@ export async function startMix(opts: MixOptions): Promise<MixHandle> {
         sum += v * v
       }
       return Math.min(1, Math.sqrt(sum / buf.length) * 4)
+    },
+    features: () => {
+      analyser.getByteFrequencyData(freq)
+      const hz = ac.sampleRate / analyser.fftSize
+      const band = (lo: number, hi: number) => {
+        const a = Math.max(1, Math.floor(lo / hz))
+        const b = Math.min(freq.length - 1, Math.ceil(hi / hz))
+        let sum = 0
+        for (let i = a; i <= b; i++) sum += freq[i]
+        return Math.min(1, (sum / (b - a + 1) / 255) * 1.6)
+      }
+      const bass = band(60, 250)
+      const mid = band(300, 3000)
+      const treble = band(4000, 10000)
+      const now = ac.currentTime
+      // syllable onsets: a sudden rise in the vocal band
+      const rise = mid - prevMid
+      prevMid = prevMid * 0.6 + mid * 0.4
+      if (rise > 0.07 && mid > 0.14 && now - lastOnset > 0.16) {
+        lastOnset = now
+        onsets.unshift(now)
+        onsets.length = Math.min(onsets.length, 8)
+      }
+      return { level: handleLevel(), bass, mid, treble, onsetAges: onsets.map((o) => now - o) }
     },
     stop: () => {
       opts.voiceEl?.removeEventListener('ended', unduck)

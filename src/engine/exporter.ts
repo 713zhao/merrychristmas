@@ -4,7 +4,9 @@
 import type { AppState } from '../store'
 import type { Aspect } from '../types'
 import { audioContext, decodeAudio, startMix } from './audioMix'
-import { renderFrame, type BgSource, type RenderSettings } from './compositor'
+import { loadSleighAssets } from './sleigh'
+import { renderFrame, type BgSource, type RenderSettings, type Timeline } from './compositor'
+import { defaultTimeline } from './templates'
 import { getFacePatch } from './faceFilters'
 import { createVideo, disposeMedia, ensureDuration, extForMime, loadImage, pickMime, waitForFrame } from './media'
 import { SubjectProcessor, type SubjectSource } from './subject'
@@ -32,10 +34,12 @@ export function settingsOf(s: AppState): RenderSettings {
     text: s.text,
     effects: s.effects,
     stickers: s.stickers,
+    template: s.template,
   }
 }
 
 async function loadBg(s: AppState): Promise<BgSource> {
+  if (s.template === 'sleigh') await loadSleighAssets()
   if (s.background.kind === 'preset') return { kind: 'scene', id: s.background.id }
   return { kind: 'image', img: await loadImage(s.background.url).catch(() => null) }
 }
@@ -98,7 +102,7 @@ export async function exportPicture(s: AppState): Promise<Blob> {
   canvas.width = W
   canvas.height = H
   const prep = await preparePicture(s, 1400)
-  renderFrame(canvas.getContext('2d')!, W, H, settingsOf(s), { bg: prep.bg, subject: prep.processed, t: 1.5, facePatch: prep.facePatch })
+  renderFrame(canvas.getContext('2d')!, W, H, settingsOf(s), { bg: prep.bg, subject: prep.processed, t: 1.5, still: true, facePatch: prep.facePatch })
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG encoding failed'))), 'image/png'),
   )
@@ -152,9 +156,16 @@ export interface VideoExportResult {
   duration: number
 }
 
-export function videoDuration(s: AppState, subjectDur: number, voiceDur: number): number {
+/** Length and key moments of the video for the chosen template. */
+export function planTimeline(s: Pick<AppState, 'audioSource' | 'subject' | 'template'>, subjectDur: number, voiceDur: number): Timeline {
+  const soundDur = s.audioSource === 'voice' ? voiceDur : s.audioSource === 'clip' ? subjectDur : 0
   const base = Math.max(s.audioSource === 'voice' ? voiceDur : 0, s.subject?.kind === 'video' ? subjectDur : 0)
-  return Math.round(Math.min(30, Math.max(10, base || 10)) * 10) / 10
+  const duration = Math.round(Math.min(30, Math.max(10, base || 10)) * 10) / 10
+  return defaultTimeline(s.template, Math.min(soundDur, 30), duration)
+}
+
+export function videoDuration(s: Pick<AppState, 'audioSource' | 'subject' | 'template'>, subjectDur: number, voiceDur: number): number {
+  return planTimeline(s, subjectDur, voiceDur).duration
 }
 
 export async function exportVideo(
@@ -199,7 +210,8 @@ export async function exportVideo(
       cleanups.push(() => disposeMedia(voiceEl!))
       voiceDur = (await ensureDuration(voiceEl)) || s.voice.duration
     }
-    const duration = videoDuration(s, subjectDur, voiceDur)
+    const timeline = planTimeline(s, subjectDur, voiceDur)
+    const duration = timeline.duration
 
     const ac = audioContext()
     const dest = ac.createMediaStreamDestination()
@@ -212,7 +224,17 @@ export async function exportVideo(
     }
     const mixEl = voiceBuffer ? null : s.audioSource === 'clip' ? clipEl : voiceEl
     if (clipEl && voiceBuffer && s.audioSource === 'clip') clipEl.muted = true
-    const mix = await startMix({ voiceBuffer, voiceLoop: s.audioSource === 'clip', voiceEl: mixEl, voiceVolume: s.voiceVolume, bgm: s.bgm, destination: dest, seconds: duration })
+    const mix = await startMix({
+      voiceBuffer,
+      voiceLoop: s.audioSource === 'clip' && timeline.voiceDelay === 0,
+      voiceEl: mixEl,
+      voiceVolume: s.voiceVolume,
+      bgm: s.bgm,
+      destination: dest,
+      seconds: duration,
+      voiceDelay: timeline.voiceDelay,
+      swellAt: timeline.swellAt,
+    })
     cleanups.push(() => mix.stop())
 
     const vStream = canvas.captureStream(30)
@@ -234,19 +256,28 @@ export async function exportVideo(
         subject: processed && { ...processed, mirror: s.subject!.mirror },
         t,
         audioLevel: mix.level(),
+        audio: mix.features(),
+        timeline,
         animateStill: s.subject?.kind === 'image',
         facePatch,
       })
     }
 
     draw(0)
+    const delayMs = timeline.voiceDelay * 1000
     if (clipEl) {
       clipEl.currentTime = 0
-      await clipEl.play()
+      if (delayMs) {
+        const el = clipEl
+        setTimeout(() => void el.play().catch(() => {}), delayMs)
+      } else await clipEl.play()
     }
     if (voiceEl) {
       voiceEl.currentTime = 0
-      await voiceEl.play()
+      if (delayMs) {
+        const el = voiceEl
+        setTimeout(() => void el.play().catch(() => {}), delayMs)
+      } else await voiceEl.play()
     }
     rec.start(250)
     const t0 = performance.now()

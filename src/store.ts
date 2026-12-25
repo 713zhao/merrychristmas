@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { DEFAULT_PHOTO_SCENE } from './engine/photoScenes'
 import type {
   Aspect,
   AudioSource,
@@ -13,6 +14,7 @@ import type {
   SubjectTransform,
   VisionStatus,
   Voice,
+  Template,
 } from './types'
 
 export const STEPS = ['Size', 'Background', 'Capture', 'Face', 'Decorate'] as const
@@ -23,6 +25,8 @@ export interface AppState {
   step: number
   mode: Mode
   aspect: Aspect
+  /** signature animation style */
+  template: Template
   background: BackgroundChoice
   subject: Subject | null
   removeBg: boolean
@@ -72,7 +76,8 @@ export const useStore = create<AppState>((set, get) => ({
   step: START_STEP,
   mode: 'video',
   aspect: '4:5',
-  background: { kind: 'preset', id: 'fireplace' },
+  template: 'cinema',
+  background: { kind: 'image', url: DEFAULT_PHOTO_SCENE.url, name: DEFAULT_PHOTO_SCENE.name },
   subject: null,
   removeBg: true,
   transform: { x: 0.5, y: 0.69, scale: 0.66 },
@@ -90,7 +95,7 @@ export const useStore = create<AppState>((set, get) => ({
     color: '#faf7f2',
     position: 'top',
   },
-  effects: { snow: true, lights: true, sparkles: false, frame: 'gold', qr: true },
+  effects: { snow: true, lights: true, sparkles: false, frame: 'none', qr: true },
   stickers: [],
 
   cameraActive: false,

@@ -154,7 +154,7 @@ export function drawStickers(ctx: Ctx, w: number, h: number, stickers: Sticker[]
   ctx.restore()
 }
 
-function wrapLines(ctx: Ctx, text: string, maxW: number): string[] {
+export function wrapLines(ctx: Ctx, text: string, maxW: number): string[] {
   const words = text.split(/\s+/).filter(Boolean)
   const lines: string[] = []
   let line = ''

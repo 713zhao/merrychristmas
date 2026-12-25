@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { SCENES, sceneThumbnail } from '../engine/backgrounds'
+import { PHOTO_SCENES } from '../engine/photoScenes'
 import { generateBackground, isImageGenConfigured } from '../services/aiService'
 import { DropZone, Notice, Section } from './ui'
+import { TemplatePicker } from './TemplatePicker'
 
 const PROMPT_IDEAS = ['Gingerbread village at night', 'Snowy Marina Bay with fireworks', 'Candy cane forest', 'Vintage Christmas living room']
 
@@ -47,7 +49,29 @@ export function BackgroundPicker() {
 
   return (
     <div className="space-y-4">
-      <Section title="Suggested scenes">
+      <Section title="✨ Animation style" hint="A signature look for your card or video. You can change it any time.">
+        <TemplatePicker />
+      </Section>
+      <Section title="🎬 Movie scenes" hint="Cinematic, photo-quality sets. Lights in the picture twinkle in Movie Magic.">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {PHOTO_SCENES.map((p) => {
+            const on = background.kind === 'image' && background.url === p.url
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setImage(p.url, p.name)}
+                className={`group overflow-hidden rounded-xl text-left ring-2 transition ${on ? 'ring-gold' : 'ring-transparent hover:ring-white/40'}`}
+              >
+                <img src={p.thumb} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover transition group-hover:scale-105" />
+                <div className="bg-pine-900/80 px-2 py-1 text-[11px] leading-tight">{p.name}</div>
+              </button>
+            )
+          })}
+        </div>
+      </Section>
+      <Section title="Illustrated scenes">
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {thumbs.map(({ scene, url }) => {
             const on = background.kind === 'preset' && background.id === scene.id
@@ -69,7 +93,7 @@ export function BackgroundPicker() {
 
       <Section title="Your own picture">
         <DropZone accept="image/png,image/jpeg,image/webp" onFile={onFile} label="📁 Drop an image or tap to upload" sub="PNG, JPG or WebP" />
-        {background.kind === 'image' && <p className="text-sm text-white/70">Using: {background.name}</p>}
+        {background.kind === 'image' && !background.url.startsWith('/scenes/') && <p className="text-sm text-white/70">Using: {background.name}</p>}
       </Section>
 
       <Section

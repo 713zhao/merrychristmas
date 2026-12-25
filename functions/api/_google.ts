@@ -61,7 +61,7 @@ async function serviceAccountToken(sa: ServiceAccount): Promise<string> {
 // general-purpose image proxy.
 const KEEP = 'Keep the person clearly recognisable (same facial features, skin tone and expression), keep the same pose, framing and camera angle, and show the full head and shoulders. Family-friendly.'
 export const FACE_PROMPTS: Record<string, string> = {
-  pixar3d: `Transform the person in this photo into a charming 3D animated movie character with big expressive eyes, soft studio lighting and a cosy red Christmas sweater. ${KEEP}`,
+  pixar3d: `Re-create the person in this photo as the star of a big-budget 3D animated Christmas movie: a charming stylised 3D character with big expressive eyes, soft skin shading, a fluffy red Santa hat with a white pom-pom, a cosy red-and-white Nordic knit Christmas sweater and a warm, joyful smile. Cinematic warm key light with a soft golden rim light. Plain, softly blurred warm background with a few out-of-focus golden lights (no objects behind the person, so they can be cut out). No text. ${KEEP}`,
   anime: `Redraw the person in this photo as a cute anime holiday character with clean line art, pastel colours, a small Santa hat and soft sparkles. ${KEEP}`,
   santa: `Dress the person in this photo as Santa Claus: red suit with white fur trim, Santa hat and a big fluffy white beard, rosy cheeks, warm festive lighting. ${KEEP}`,
   mrsclaus: `Dress the person in this photo as Mrs. Claus: red velvet outfit with white fur trim, round gold glasses and a warm festive look. ${KEEP}`,

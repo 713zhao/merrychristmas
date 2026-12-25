@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from '../router'
 import { SITE_TAGLINE } from '../site'
 import { fetchStats } from '../services/analytics'
-import { SCENES, sceneThumbnail } from '../engine/backgrounds'
+import { PHOTO_SCENES } from '../engine/photoScenes'
 import { HeroCanvas } from '../components/HeroCanvas'
 import { QrCard } from '../components/QrCard'
 import { ShareBar } from '../components/ShareBar'
@@ -12,21 +12,21 @@ import { Credit } from '../components/Credit'
 const FEATURES = [
   { icon: '🎅', title: 'Become Santa, an elf or a reindeer', text: 'Hats, beards, antlers and glowing noses that follow your face live, even with the whole family in the photo.' },
   { icon: '🎨', title: 'Cartoon, anime & 3D magic', text: 'Instant cartoon and anime filters on your phone, plus pro-quality AI portraits powered by Google Gemini.' },
-  { icon: '🏔️', title: 'Festive scenes', text: 'Cozy fireplace, snowy forest, Orchard Road lights, a tropical beach… or describe your own and let AI paint it.' },
+  { icon: '🏔️', title: 'Movie scenes', text: 'Cinematic sets: a cozy living room, a snowy cabin, a Christmas market, Orchard Road at night… or describe your own and let AI paint it.' },
+  { icon: '🎞️', title: 'Movie Magic', text: 'Opening titles, rack focus, twinkling lights, a fairy-dust comet and a shimmering gold title. Or become a 3D animated movie star with AI.' },
   { icon: '🎬', title: 'Video greetings with your voice', text: 'Record a selfie clip and a message. We add falling snow, twinkling lights and a jingle, all in 10–30 seconds.' },
-  { icon: '✂️', title: 'Automatic cut-out', text: 'Your background disappears so you blend right into the Christmas scene. No green screen needed.' },
   { icon: '🔒', title: 'Private by design', text: 'Photos and videos are processed on your device. Nothing is uploaded unless you choose an AI effect.' },
 ]
 
 const STEPS = [
-  { n: 1, title: 'Pick a scene', text: 'Choose one of 7 festive backgrounds or upload your own.' },
+  { n: 1, title: 'Pick a scene', text: 'Choose one of 15 festive scenes or upload your own.' },
   { n: 2, title: 'Snap & transform', text: 'Take a selfie or video, then pick Santa, elf, reindeer or cartoon.' },
   { n: 3, title: 'Share the joy', text: 'Add your message, download, and send it on WhatsApp or anywhere.' },
 ]
 
 export function Landing() {
   const [made, setMade] = useState<number | null>(null)
-  const thumbs = useMemo(() => SCENES.slice(0, 6).map((s) => ({ name: s.name, url: sceneThumbnail(s, 180, 225) })), [])
+  const thumbs = useMemo(() => PHOTO_SCENES.slice(0, 6).map((s) => ({ name: s.name, url: s.thumb })), [])
   useEffect(() => {
     fetchStats()
       .then((s) => setMade(s.totals.picture + s.totals.video + s.totals.ai_face + s.totals.ai_background))

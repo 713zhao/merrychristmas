@@ -32,7 +32,7 @@ export function QuickShare() {
   const mode = useStore((s) => s.mode)
   const subject = useStore((s) => s.subject)
   // anything that changes the card invalidates the prepared PNG
-  const look = useStore(useShallow((s) => [s.background, s.faceStyle, s.faceCharacter, s.customFaceUrl, s.text, s.effects, s.stickers, s.transform, s.removeBg, s.aspect, s.audioSource, s.voice, s.bgm]))
+  const look = useStore(useShallow((s) => [s.background, s.faceStyle, s.faceCharacter, s.customFaceUrl, s.text, s.effects, s.stickers, s.transform, s.removeBg, s.aspect, s.template, s.audioSource, s.voice, s.bgm]))
   const [png, setPng] = useState<Blob | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

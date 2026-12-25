@@ -4,7 +4,7 @@ import { renderFrame, type BgSource } from '../engine/compositor'
 import { needsFaces, settingsOf, sizeForWidth } from '../engine/exporter'
 import { getFacePatch, type Rect } from '../engine/faceFilters'
 import { bgImage, live, subjectElement } from '../engine/media'
-import { previewLevel } from '../engine/previewPlayer'
+import { previewLevel, previewElapsed, previewFeatures, previewTimeline } from '../engine/previewPlayer'
 import { SubjectProcessor, type SubjectSource } from '../engine/subject'
 import { ensureVision } from '../engine/vision'
 
@@ -44,6 +44,7 @@ export function PreviewCanvas() {
       const ctx = c.getContext('2d')
       if (!ctx) return
       const t = (performance.now() - t0) / 1000
+      const playing = s.previewPlaying
 
       let src: SubjectSource | null = null
       let mirror = false
@@ -68,8 +69,10 @@ export function PreviewCanvas() {
       rectRef.current = renderFrame(ctx, c.width, c.height, settingsOf(s), {
         bg,
         subject: processed && { ...processed, mirror },
-        t,
+        t: playing ? previewElapsed() : t,
         audioLevel: previewLevel(),
+        audio: playing ? previewFeatures() : undefined,
+        timeline: playing ? (previewTimeline() ?? undefined) : undefined,
         animateStill: s.mode === 'video' && s.subject?.kind === 'image' && !s.cameraActive,
         facePatch: s.faceCharacter === 'custom' ? getFacePatch(s.customFaceUrl) : null,
         showPlaceholder: !s.cameraActive,

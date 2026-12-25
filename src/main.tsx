@@ -40,3 +40,12 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>,
 )
+
+// dev-only handle for visual test harnesses (stripped from production builds)
+if (import.meta.env.DEV) {
+  void Promise.all([import('./engine/compositor'), import('./engine/subject'), import('./engine/vision'), import('./engine/templates'), import('./engine/draw')]).then(
+    ([compositor, subject, vision, templates, draw]) => {
+      ;(window as unknown as { __engine: unknown }).__engine = { ...compositor, ...subject, ...vision, ...templates, ...draw }
+    },
+  )
+}
