@@ -1,0 +1,16 @@
+# Cloudflare Pages config: https://christmas-gift-studio.pages.dev
+name = "christmas-gift-studio"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+AI_LIMIT_PER_VISITOR = "10"
+AI_LIMIT_PER_DAY = "300"
+STATS_TZ = "Asia/Singapore"
+GOOGLE_IMAGE_MODEL = "gemini-2.5-flash-image"
+
+# Usage stats + AI quota storage (schema.sql)
+[[d1_databases]]
+binding = "DB"
+database_name = "christmas-gift-studio"
+database_id = "3c2db3f3-967b-4738-8b2a-64303e3ceeac"

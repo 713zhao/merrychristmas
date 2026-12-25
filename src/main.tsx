@@ -1,0 +1,42 @@
+import { StrictMode, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App'
+import { usePath } from './router'
+import { track, startPresence } from './services/analytics'
+import { Landing } from './pages/Landing'
+import { StatsPage } from './pages/StatsPage'
+import { Snowfall } from './components/Snowfall'
+import { SITE_NAME, SITE_URL } from './site'
+import { ensureQr } from './engine/qrBadge'
+
+void ensureQr(SITE_URL)
+startPresence()
+
+const TITLES: Record<string, string> = {
+  '/create': `Create your greeting · ${SITE_NAME}`,
+  '/stats': `Live stats · ${SITE_NAME}`,
+  '/about': `About · ${SITE_NAME}`,
+}
+
+function Root() {
+  const path = usePath()
+  const isStudio = path === '/' || path.startsWith('/create')
+  useEffect(() => {
+    document.title = TITLES[path] ?? `${SITE_NAME}: Christmas cards & video greetings starring you`
+    track('pageview')
+  }, [path])
+  if (isStudio) return <App />
+  return (
+    <div className="relative min-h-dvh">
+      <Snowfall />
+      {path.startsWith('/stats') ? <StatsPage /> : <Landing />}
+    </div>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Root />
+  </StrictMode>,
+)
