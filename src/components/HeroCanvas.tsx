@@ -27,7 +27,7 @@ export function HeroCanvas() {
         transform: { x: 0.5, y: 0.7, scale: 0.6 },
         faceStyle: 'original',
         faceCharacter: 'none',
-        text: { title: GREETINGS[i], subtitle: 'Made with Christmas Gift Studio', font: FONTS[i % FONTS.length], color: '#faf7f2', position: 'top' },
+        text: { title: GREETINGS[i % GREETINGS.length], subtitle: 'Made with Christmas Gift Studio', font: FONTS[i % FONTS.length], color: '#faf7f2', position: 'top' },
         effects: { snow: true, lights: false, sparkles: false, frame: 'none', qr: false },
         stickers: [{ id: 'a', emoji: ['🎅', '🦌', '🧝', '⛄', '🎁', '🔔', '🤶', '🎄'][i], x: 0.5, y: 0.68, size: 0.3 }],
         template: 'cinema',
