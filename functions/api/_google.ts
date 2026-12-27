@@ -8,6 +8,8 @@
 //   • Gemini API key (AI Studio billing): GOOGLE_API_KEY.
 // Model: GOOGLE_IMAGE_MODEL (default "gemini-2.5-flash-image").
 
+import { lookOf } from './_festivals'
+
 export interface GoogleEnv {
   GOOGLE_API_KEY?: string
   /** Service-account key JSON (Vertex AI on Cloudflare); needs role "Vertex AI User" */
@@ -60,14 +62,20 @@ async function serviceAccountToken(sa: ServiceAccount): Promise<string> {
 // Server-side prompts keyed by preset, so the client can't turn this into a
 // general-purpose image proxy.
 const KEEP = 'Keep the person clearly recognisable (same facial features, skin tone and expression), keep the same pose, framing and camera angle, and show the full head and shoulders. Family-friendly.'
-export const FACE_PROMPTS: Record<string, string> = {
-  pixar3d: `Re-create the person in this photo as the star of a big-budget 3D animated Christmas movie: a charming stylised 3D character with big expressive eyes, soft skin shading, a fluffy red Santa hat with a white pom-pom, a cosy red-and-white Nordic knit Christmas sweater and a warm, joyful smile. Cinematic warm key light with a soft golden rim light. Plain, softly blurred warm background with a few out-of-focus golden lights (no objects behind the person, so they can be cut out). No text. ${KEEP}`,
-  anime: `Redraw the person in this photo as a cute anime holiday character with clean line art, pastel colours, a small Santa hat and soft sparkles. ${KEEP}`,
-  santa: `Dress the person in this photo as Santa Claus: red suit with white fur trim, Santa hat and a big fluffy white beard, rosy cheeks, warm festive lighting. ${KEEP}`,
-  mrsclaus: `Dress the person in this photo as Mrs. Claus: red velvet outfit with white fur trim, round gold glasses and a warm festive look. ${KEEP}`,
-  elf: `Turn the person in this photo into a Christmas elf: green and red outfit, pointy elf ears, striped hat with a little golden bell. ${KEEP}`,
-  reindeer: `Give the person in this photo a playful reindeer costume: soft brown antlers headband, reindeer ears and a glowing red nose. ${KEEP}`,
-  custom: 'Edit the first image so the person has the face of the person in the second image. Keep the body, clothing, pose, lighting, framing and background of the first image. Blend the face naturally. Family-friendly.',
+/** Prompt for a preset, worded for the festival (see _festivals.ts). */
+export function facePrompt(preset: string, festival: unknown): string | null {
+  const f = lookOf(festival)
+  const prompts: Record<string, string> = {
+    pixar3d: `Re-create the person in this photo as the star of a big-budget 3D animated ${f.movie} movie: a charming stylised 3D character with big expressive eyes, soft skin shading, ${f.outfit} and a warm, joyful smile. Cinematic warm key light with a soft golden rim light. Plain, softly blurred background with ${f.backdrop} (no objects behind the person, so they can be cut out). No text. ${KEEP}`,
+    anime: `Redraw the person in this photo as a cute anime ${f.movie} character with clean line art, pastel colours, ${f.accessory} and soft sparkles. ${KEEP}`,
+    costume: `Dress the person in this photo as ${f.costume}. Festive, joyful lighting. No text. ${KEEP}`,
+    santa: `Dress the person in this photo as Santa Claus: red suit with white fur trim, Santa hat and a big fluffy white beard, rosy cheeks, warm festive lighting. ${KEEP}`,
+    mrsclaus: `Dress the person in this photo as Mrs. Claus: red velvet outfit with white fur trim, round gold glasses and a warm festive look. ${KEEP}`,
+    elf: `Turn the person in this photo into a Christmas elf: green and red outfit, pointy elf ears, striped hat with a little golden bell. ${KEEP}`,
+    reindeer: `Give the person in this photo a playful reindeer costume: soft brown antlers headband, reindeer ears and a glowing red nose. ${KEEP}`,
+    custom: 'Edit the first image so the person has the face of the person in the second image. Keep the body, clothing, pose, lighting, framing and background of the first image. Blend the face naturally. Family-friendly.',
+  }
+  return prompts[preset] ?? null
 }
 
 const ASPECTS = new Set(['1:1', '4:5', '9:16', '3:4', '2:3', '16:9'])
@@ -169,7 +177,7 @@ export async function handleFaceSwap(request: Request, env: GoogleEnv, getToken:
     const image = form.get('image')
     if (!(image instanceof File)) throw new HttpError(400, 'image is required')
     const preset = String(form.get('preset') ?? 'pixar3d')
-    const prompt = FACE_PROMPTS[preset]
+    const prompt = facePrompt(preset, form.get('festival'))
     if (!prompt) throw new HttpError(400, `Unknown preset "${preset}"`)
     const images = [await fileToImage(image)]
     const target = form.get('target_face')
@@ -186,9 +194,9 @@ export async function handleFaceSwap(request: Request, env: GoogleEnv, getToken:
 /** POST JSON { prompt, aspect } → image bytes */
 export async function handleGenerateBackground(request: Request, env: GoogleEnv, getToken: TokenProvider | null): Promise<Response> {
   try {
-    const { prompt, aspect } = (await request.json()) as { prompt?: string; aspect?: string }
+    const { prompt, aspect, festival } = (await request.json()) as { prompt?: string; aspect?: string; festival?: string }
     if (!prompt || prompt.length > 600) throw new HttpError(400, 'A prompt (max 600 characters) is required')
-    const full = `${prompt}\n\nCreate this as a festive, full-bleed Christmas scene to be used as a photo background: rich detail, warm lighting, no people, no text or lettering. Do NOT draw frames, borders, wreaths around empty space, cards or blank placeholders; the centre should simply continue the scene naturally (a person will be added on top later).`
+    const full = `${prompt}\n\nCreate this as a festive, full-bleed ${lookOf(festival).scene} scene to be used as a photo background: rich detail, warm lighting, no people, no text or lettering. Do NOT draw frames, borders, wreaths around empty space, cards or blank placeholders; the centre should simply continue the scene naturally (a person will be added on top later).`
     return imageResponse(await geminiImage(env, getToken, full, [], aspect))
   } catch (e) {
     return errorResponse(e)

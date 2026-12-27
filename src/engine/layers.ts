@@ -8,6 +8,7 @@ import { drawFaceAccessories, faceGeom, sampleSkin, type FacePatch, type Rect } 
 import { drawFrame, drawGreeting, drawLights, drawSnow, drawSparkles, drawStickers } from './overlays'
 import type { ProcessedSubject } from './subject'
 import { drawQrBadge } from './qrBadge'
+import type { RenderTheme } from './theme'
 
 export type BgSource = { kind: 'scene'; id: string } | { kind: 'image'; img: HTMLImageElement | null }
 
@@ -19,6 +20,8 @@ export interface RenderSettings {
   effects: Effects
   stickers: Sticker[]
   template?: Template
+  /** festival look (particles, lights, year); Christmas when absent */
+  theme?: RenderTheme
 }
 
 /** Real-time voice analysis (see audioMix.ts). Values are 0..1. */

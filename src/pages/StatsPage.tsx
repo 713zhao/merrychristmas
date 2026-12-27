@@ -61,7 +61,7 @@ export function StatsPage() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="font-display text-5xl text-snow">Live stats</h1>
-            <p className="text-white/70">How much Christmas cheer we've spread. Updates every 20 seconds.</p>
+            <p className="text-white/70">How much festive cheer we've spread. Updates every 20 seconds.</p>
           </div>
           {updated && <p className="text-xs text-white/50">Updated {updated.toLocaleTimeString()} · days in {stats?.timezone}</p>}
         </div>
@@ -144,7 +144,7 @@ export function StatsPage() {
 
         <section className="card grid items-center gap-6 p-6 md:grid-cols-[1fr_auto]">
           <div className="space-y-3">
-            <h2 className="font-display text-3xl">Help us spread more cheer 🎄</h2>
+            <h2 className="font-display text-3xl">Help us spread more cheer 🎉</h2>
             <ShareBar compact />
           </div>
           <QrCard />

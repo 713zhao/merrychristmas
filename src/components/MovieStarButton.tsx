@@ -19,7 +19,7 @@ export function MovieStarButton() {
     setBusy(true)
     setError(null)
     try {
-      const out = await transformFaceImage(await subjectStill(subject), 'pixar3d')
+      const out = await transformFaceImage(await subjectStill(subject), 'pixar3d', { festival: useStore.getState().festival })
       const st = useStore.getState()
       previous.current = { subject, faceCharacter: st.faceCharacter, faceStyle: st.faceStyle }
       setSubject({ kind: 'image', url: URL.createObjectURL(out), mirror: false, origin: 'ai' })

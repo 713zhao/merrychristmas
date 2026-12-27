@@ -10,6 +10,7 @@ import { PreviewCanvas } from './components/PreviewCanvas'
 import { Snowfall } from './components/Snowfall'
 import { Link } from './router'
 import { Credit } from './components/Credit'
+import { FestivalBar } from './components/FestivalBar'
 
 const STEP_TITLES = [
   'Choose the size',
@@ -18,7 +19,7 @@ const STEP_TITLES = [
   'Transform your face',
   'Decorate & export',
 ]
-const STEP_ICONS = ['📐', '🏔️', '📷', '🎅', '✨']
+const STEP_ICONS = ['📐', '🏔️', '📷', '🎭', '✨']
 
 export default function App() {
   const step = useStore((s) => s.step)
@@ -37,7 +38,7 @@ export default function App() {
       <Snowfall />
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 pt-3 pb-2">
         <Link to="/about" className="font-display text-2xl leading-none text-gold sm:text-3xl" title="About">
-          🎄 Christmas Gift <span className="text-snow">Studio</span>
+          🎁 Gift <span className="text-snow">Creator</span>
         </Link>
         <div className={`flex rounded-full bg-black/25 p-1 text-sm ring-1 ring-white/10`}>
           {(['picture', 'video'] as const).map((m) => (
@@ -53,6 +54,7 @@ export default function App() {
           ))}
         </div>
       </header>
+      <FestivalBar className="relative z-10 mx-auto max-w-7xl px-4 pb-2" />
 
       <main className="relative z-10 mx-auto grid max-w-7xl gap-4 [&>*]:min-w-0 px-4 pb-44 lg:grid-cols-[minmax(0,1fr)_440px] lg:pb-8">
         {/* Preview: sticky on top for mobile, sticky column on desktop */}

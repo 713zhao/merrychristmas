@@ -11,6 +11,7 @@ import {
   type AiFacePreset,
 } from '../services/aiService'
 import { DropZone, Notice, Section } from './ui'
+import { characterInfo, festivalById } from '../festivals'
 
 const STYLES: { id: FaceStyle; icon: string; label: string }[] = [
   { id: 'original', icon: '🙂', label: 'Original' },
@@ -18,14 +19,6 @@ const STYLES: { id: FaceStyle; icon: string; label: string }[] = [
   { id: 'anime', icon: '🌸', label: 'Anime' },
 ]
 
-const CHARACTERS: { id: FaceCharacter; icon: string; label: string }[] = [
-  { id: 'none', icon: '🚫', label: 'None' },
-  { id: 'santa', icon: '🎅', label: 'Santa' },
-  { id: 'mrsclaus', icon: '🤶', label: 'Mrs. Claus' },
-  { id: 'elf', icon: '🧝', label: 'Elf' },
-  { id: 'reindeer', icon: '🦌', label: 'Reindeer' },
-  { id: 'custom', icon: '🔁', label: 'Face swap' },
-]
 
 /** Downscale to a sensible upload size (AI models work at ~1024px anyway). */
 export async function toUploadJpeg(src: Blob, max = 1024): Promise<Blob> {
@@ -68,6 +61,12 @@ export function FaceTransformSelector() {
   const visionStatus = useStore((s) => s.visionStatus)
   const set = useStore((s) => s.set)
   const setSubject = useStore((s) => s.setSubject)
+  const fest = festivalById(useStore((s) => s.festival))!
+  const characters = [...fest.characters.filter((c) => c !== 'none'), 'none' as FaceCharacter, 'custom' as FaceCharacter].map((id) => ({ id, ...characterInfo(id, fest) }))
+  const aiPresets = fest.ai
+    .map((id) => AI_PRESETS.find((p) => p.id === id))
+    .filter((p): p is (typeof AI_PRESETS)[number] => !!p)
+    .map((p) => (p.id === 'costume' ? { ...p, label: `${fest.emoji} ${fest.costume ?? 'Festival costume'}` } : p.id === 'pixar3d' ? { ...p, label: `3D ${fest.name} Movie Star` } : p))
 
   const [aiPreset, setAiPreset] = useState<AiFacePreset>('pixar3d')
   const [aiBusy, setAiBusy] = useState<string | null>(null)
@@ -102,7 +101,7 @@ export function FaceTransformSelector() {
       } else {
         setAiBusy('AI is painting your portrait…')
         const still = await subjectStill(subject)
-        const out = await transformFaceImage(still, aiPreset, { targetFace: target, signal })
+        const out = await transformFaceImage(still, aiPreset, { targetFace: target, signal, festival: fest.id })
         previous.current = subject
         setSubject({ kind: 'image', url: URL.createObjectURL(out), mirror: false, origin: 'ai' })
       }
@@ -134,9 +133,9 @@ export function FaceTransformSelector() {
         </div>
       </Section>
 
-      <Section title="Holiday character" hint="AR accessories that follow your face. Works with several faces in a photo.">
+      <Section title={`${fest.emoji} ${fest.name} props`} hint="AR accessories that follow your face. Works with several faces in a photo.">
         <div className="grid grid-cols-3 gap-2">
-          {CHARACTERS.map((o) => (
+          {characters.map((o) => (
             <button
               key={o.id}
               type="button"
@@ -179,7 +178,7 @@ export function FaceTransformSelector() {
         }
       >
         <select className="field" value={aiPreset} disabled={!aiAvailable || !!aiBusy} onChange={(e) => setAiPreset(e.target.value as AiFacePreset)}>
-          {AI_PRESETS.map((p) => (
+          {aiPresets.map((p) => (
             <option key={p.id} value={p.id}>{p.label}</option>
           ))}
         </select>

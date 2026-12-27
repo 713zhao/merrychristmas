@@ -14,7 +14,7 @@ export function SiteNav({ current }: { current: 'about' | 'stats' }) {
   return (
     <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
       <Link to="/about" className="font-display text-xl leading-none text-gold sm:text-3xl">
-        🎄 {SITE_NAME.replace(' Studio', '')} <span className="text-snow">Studio</span>
+        🎁 {SITE_NAME.replace(' Creator', '')} <span className="text-snow">Creator</span>
       </Link>
       <nav className="flex items-center gap-1">
         {item('/about', 'about', 'About')}

@@ -2,7 +2,8 @@
 // "face swap" that pastes a feathered face patch from a reference photo.
 
 import type { FaceCharacter, FaceStyle } from '../types'
-import { circle, glow, linear, ph, radial, star, type Ctx } from './draw'
+import { circle, coin, glow, heartPath, linear, ph, radial, roundRect, star, type Ctx } from './draw'
+import { theme } from './theme'
 import { detectFaces, type Landmarks } from './vision'
 
 // MediaPipe face mesh landmark indices
@@ -328,7 +329,311 @@ export function drawFaceAccessories(
     case 'reindeer':
       reindeer(ctx, g, t)
       break
+    case 'partyhat':
+      partyHat(ctx, g, t)
+      break
+    case 'glasses':
+      partyGlasses(ctx, g, t)
+      break
+    case 'tiara':
+      tiara(ctx, g, t)
+      break
+    case 'fortune':
+      fortuneCap(ctx, g, t)
+      rosyCheeks(ctx, g, 0.3)
+      break
+    case 'zodiac':
+      zodiacProps(ctx, g, t)
+      break
+    case 'hearts':
+      heartBopper(ctx, g, t)
+      break
+    case 'bunny':
+      bunny(ctx, g, t)
+      break
+    case 'witch':
+      witchHat(ctx, g, t)
+      break
   }
+}
+
+// ---------------------------------------------------------------- festival props
+
+function partyHat(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const cols = theme().colors.length > 2 ? theme().colors : ['#ff6b9a', '#ffd84d', '#6bd4ff']
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.08)
+  at(ctx, anchor, g.angle + 0.12, () => {
+    const bw = 0.42 * w, hh = 1.05 * w
+    ctx.save()
+    ctx.beginPath()
+    ctx.moveTo(-bw, 0)
+    ctx.lineTo(0, -hh)
+    ctx.lineTo(bw, 0)
+    ctx.quadraticCurveTo(0, 0.12 * w, -bw, 0)
+    ctx.closePath()
+    ctx.fillStyle = linear(ctx, -bw, 0, bw, 0, [[0, cols[0]], [0.55, cols[0]], [1, '#00000033']])
+    ctx.fill()
+    ctx.clip()
+    // diagonal stripes
+    ctx.fillStyle = cols[1]
+    for (let k = -3; k < 6; k++) {
+      ctx.beginPath()
+      const y0 = -k * 0.22 * w
+      ctx.moveTo(-bw, y0); ctx.lineTo(bw, y0 - 0.3 * w); ctx.lineTo(bw, y0 - 0.38 * w); ctx.lineTo(-bw, y0 - 0.08 * w)
+      ctx.fill()
+    }
+    for (let k = 0; k < 7; k++) circle(ctx, Math.sin(k * 2.3) * bw * 0.5, -hh * (0.15 + k * 0.11), 0.03 * w, cols[2 % cols.length])
+    ctx.restore()
+    // shading
+    ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(0, -hh); ctx.lineTo(-bw * 0.35, 0); ctx.closePath()
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill()
+    // fringe band + pom-pom
+    for (let i = 0; i <= 10; i++) circle(ctx, -bw + (2 * bw * i) / 10, 0.02 * w, 0.06 * w, i % 2 ? cols[1] : '#ffffff')
+    const bob = Math.sin(ph(t, 5)) * 0.02 * w
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2
+      ctx.strokeStyle = cols[k % cols.length]
+      ctx.lineWidth = 0.035 * w
+      ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(0, -hh + bob); ctx.lineTo(Math.cos(a) * 0.14 * w, -hh + bob + Math.sin(a) * 0.14 * w); ctx.stroke()
+    }
+    circle(ctx, 0, -hh + bob, 0.06 * w, '#ffffff')
+  })
+}
+
+function partyGlasses(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const th = theme()
+  const l = mid(g.pts(EYE_L_OUT), g.pts(EYE_L_IN))
+  const r = mid(g.pts(EYE_R_OUT), g.pts(EYE_R_IN))
+  const c = mid(l, r)
+  const half = Math.hypot(r.x - l.x, r.y - l.y) / 2
+  const shape = th.id === 'valentine' || th.id === 'mothers' ? 'heart' : th.id === 'newyear' ? 'round' : 'star'
+  const frame = shape === 'heart' ? '#ff3d7f' : th.id === 'fathers' ? '#1f2937' : '#e5b53a'
+  at(ctx, c, g.angle, () => {
+    const lr = w * 0.2
+    for (const sx of [-1, 1]) {
+      const x = sx * half
+      ctx.save()
+      if (shape === 'heart') heartPath(ctx, x, -0.01 * w, lr * 2.3)
+      else if (shape === 'star') {
+        ctx.beginPath()
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 ? lr * 0.62 : lr * 1.18
+          const a = (i * Math.PI) / 5 - Math.PI / 2
+          ctx.lineTo(x + Math.cos(a) * rad, Math.sin(a) * rad)
+        }
+        ctx.closePath()
+      } else { ctx.beginPath(); ctx.arc(x, 0, lr, 0, Math.PI * 2) }
+      ctx.fillStyle = shape === 'heart' ? 'rgba(255,80,140,0.35)' : th.id === 'fathers' ? 'rgba(20,20,30,0.7)' : 'rgba(255,215,120,0.22)'
+      ctx.fill()
+      ctx.lineWidth = w * 0.06
+      ctx.strokeStyle = frame
+      ctx.stroke()
+      ctx.lineWidth = w * 0.02
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'
+      ctx.stroke()
+      ctx.restore()
+    }
+    ctx.strokeStyle = frame
+    ctx.lineWidth = w * 0.05
+    ctx.beginPath(); ctx.moveTo(-half + w * 0.18, -0.03 * w); ctx.quadraticCurveTo(0, -0.1 * w, half - w * 0.18, -0.03 * w); ctx.stroke()
+    if (th.id === 'newyear') {
+      // the year across the top of the frames, novelty-glasses style
+      ctx.font = `700 ${w * 0.34}px "Cinzel Decorative", Georgia, serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'alphabetic'
+      ctx.lineWidth = w * 0.05
+      ctx.strokeStyle = '#6b4a0e'
+      ctx.strokeText(String(th.year), 0, -lr * 1.05)
+      ctx.fillStyle = linear(ctx, 0, -lr * 1.6, 0, -lr, [[0, '#fff3c0'], [0.5, '#f2c14e'], [1, '#b8860b']])
+      ctx.fillText(String(th.year), 0, -lr * 1.05)
+      const tw = Math.sin(ph(t, 3.5)) * 0.5 + 0.5
+      star(ctx, half * 0.9, -lr * 1.7, w * 0.06 * (0.4 + tw), '#ffffff', 4, 0.3)
+    }
+  })
+}
+
+function tiara(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.1)
+  at(ctx, anchor, g.angle, () => {
+    const bw = 0.5 * w
+    ctx.beginPath()
+    ctx.moveTo(-bw, 0)
+    const peaks = 7
+    for (let i = 0; i <= peaks * 2; i++) {
+      const x = -bw + (2 * bw * i) / (peaks * 2)
+      const k = 1 - Math.abs(i - peaks) / peaks
+      const hgt = i % 2 ? 0.1 * w : (0.14 + k * 0.28) * w
+      ctx.lineTo(x, -hgt)
+    }
+    ctx.lineTo(bw, 0)
+    ctx.quadraticCurveTo(0, 0.08 * w, -bw, 0)
+    ctx.closePath()
+    ctx.fillStyle = linear(ctx, 0, -0.45 * w, 0, 0.05 * w, [[0, '#fff6cf'], [0.4, '#f2c14e'], [1, '#a8730f']])
+    ctx.fill()
+    ctx.strokeStyle = '#8a5c08'
+    ctx.lineWidth = w * 0.012
+    ctx.stroke()
+    const gems = ['#ff4d8d', '#4dc3ff', '#ff4d8d']
+    gems.forEach((c, i) => {
+      const x = (i - 1) * 0.3 * w
+      const y = i === 1 ? -0.2 * w : -0.09 * w
+      circle(ctx, x, y, i === 1 ? 0.07 * w : 0.045 * w, radial(ctx, x - 0.015 * w, y - 0.015 * w, 0, 0.07 * w, [[0, '#ffffff'], [0.4, c], [1, '#00000088']]))
+    })
+    for (let i = 0; i < 3; i++) {
+      const tw = Math.max(0, Math.sin(ph(t, 3) + i * 2.1))
+      star(ctx, (-0.4 + i * 0.4) * w, (-0.3 - (i % 2) * 0.12) * w, 0.07 * w * tw, '#ffffff', 4, 0.3)
+    }
+  })
+}
+
+function fortuneCap(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.1)
+  at(ctx, anchor, g.angle, () => {
+    // round silk skullcap with a gold band, a red knot on top and a lucky coin in front
+    ctx.beginPath()
+    ctx.ellipse(0, 0, 0.6 * w, 0.52 * w, 0, Math.PI, 0)
+    ctx.closePath()
+    ctx.fillStyle = radial(ctx, -0.2 * w, -0.35 * w, 0.05 * w, 0.75 * w, [[0, '#ff5a4a'], [0.55, '#c8101e'], [1, '#6e0710']])
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,200,90,0.6)'
+    ctx.lineWidth = w * 0.015
+    for (const k of [-0.5, 0, 0.5]) {
+      ctx.beginPath(); ctx.ellipse(0, 0, Math.abs(k) * 0.6 * w + 0.001, 0.52 * w, 0, Math.PI, 0); ctx.stroke()
+    }
+    ctx.fillStyle = linear(ctx, 0, -0.1 * w, 0, 0.04 * w, [[0, '#ffe28a'], [1, '#b8860b']])
+    roundRect(ctx, -0.62 * w, -0.1 * w, 1.24 * w, 0.14 * w, 0.05 * w)
+    ctx.fill()
+    const bob = Math.sin(ph(t, 4)) * 0.015 * w
+    circle(ctx, 0, -0.55 * w + bob, 0.09 * w, radial(ctx, -0.03 * w, -0.58 * w, 0, 0.1 * w, [[0, '#ff8a7a'], [1, '#b00d18']]))
+    coin(ctx, 0, -0.2 * w, 0.13 * w)
+  })
+}
+
+function zodiacProps(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const z = theme().zodiac?.en ?? 'Goat'
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.02)
+  at(ctx, anchor, g.angle, () => {
+    ctx.lineCap = 'round'
+    for (const s of [-1, 1]) {
+      if (z === 'Goat' || z === 'Ox') {
+        // curled horns
+        ctx.strokeStyle = linear(ctx, s * 0.2 * w, 0, s * 0.7 * w, -0.4 * w, [[0, '#f5ead0'], [1, '#b79b6b']])
+        ctx.lineWidth = 0.11 * w
+        ctx.beginPath()
+        ctx.moveTo(s * 0.22 * w, -0.05 * w)
+        ctx.bezierCurveTo(s * 0.3 * w, -0.5 * w, s * 0.85 * w, -0.45 * w, s * 0.75 * w, -0.08 * w)
+        ctx.quadraticCurveTo(s * 0.68 * w, 0.12 * w, s * 0.52 * w, 0.02 * w)
+        ctx.stroke()
+        ctx.strokeStyle = 'rgba(120,90,50,0.45)'
+        ctx.lineWidth = 0.02 * w
+        for (let k = 0; k < 5; k++) {
+          const a = 0.2 + k * 0.17
+          ctx.beginPath(); ctx.arc(s * 0.52 * w, -0.22 * w, (0.12 + k * 0.03) * w, -Math.PI * a - 0.3, -Math.PI * a + 0.3); ctx.stroke()
+        }
+        // floppy ears
+        ctx.save()
+        ctx.translate(s * 0.55 * w, 0.12 * w)
+        ctx.rotate(s * 1.3)
+        ctx.beginPath(); ctx.ellipse(0, 0, 0.08 * w, 0.2 * w, 0, 0, Math.PI * 2)
+        ctx.fillStyle = '#f3e9da'; ctx.fill()
+        ctx.beginPath(); ctx.ellipse(0, 0, 0.04 * w, 0.13 * w, 0, 0, Math.PI * 2)
+        ctx.fillStyle = '#f5b8b0'; ctx.fill()
+        ctx.restore()
+      } else if (z === 'Rabbit') {
+        bunnyEar(ctx, s, w, t)
+      } else if (z === 'Dragon') {
+        ctx.strokeStyle = '#e5b53a'
+        ctx.lineWidth = 0.08 * w
+        ctx.beginPath(); ctx.moveTo(s * 0.25 * w, -0.05 * w); ctx.quadraticCurveTo(s * 0.35 * w, -0.5 * w, s * 0.55 * w, -0.75 * w); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(s * 0.33 * w, -0.35 * w); ctx.lineTo(s * 0.55 * w, -0.4 * w); ctx.stroke()
+      } else {
+        // round animal ears in the zodiac's colour
+        const col = z === 'Tiger' ? '#f59e0b' : z === 'Pig' ? '#f9a8d4' : z === 'Rat' ? '#9ca3af' : '#a16207'
+        circle(ctx, s * 0.45 * w, -0.25 * w, 0.18 * w, col)
+        circle(ctx, s * 0.45 * w, -0.25 * w, 0.1 * w, '#fbcfe8')
+      }
+    }
+  })
+}
+
+function bunnyEar(ctx: Ctx, s: number, w: number, t: number) {
+  ctx.save()
+  ctx.translate(s * 0.25 * w, -0.05 * w)
+  ctx.rotate(s * (0.18 + Math.sin(ph(t, 2.2) + s) * 0.06))
+  ctx.beginPath(); ctx.ellipse(0, -0.42 * w, 0.14 * w, 0.42 * w, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'; ctx.fill()
+  ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 0.015 * w; ctx.stroke()
+  ctx.beginPath(); ctx.ellipse(0, -0.4 * w, 0.07 * w, 0.32 * w, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffb6c8'; ctx.fill()
+  ctx.restore()
+}
+
+function bunny(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.06)
+  at(ctx, anchor, g.angle, () => {
+    ctx.strokeStyle = '#ffb6c8'
+    ctx.lineWidth = 0.05 * w
+    ctx.beginPath(); ctx.ellipse(0, 0.12 * w, 0.58 * w, 0.2 * w, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke()
+    for (const s of [-1, 1]) bunnyEar(ctx, s, w, t)
+  })
+  const nose = g.pts(NOSE_TIP)
+  circle(ctx, nose.x, nose.y, w * 0.05, '#ff8fab')
+  rosyCheeks(ctx, g, 0.3)
+}
+
+function heartBopper(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.06)
+  at(ctx, anchor, g.angle, () => {
+    ctx.strokeStyle = '#d6336c'
+    ctx.lineWidth = 0.05 * w
+    ctx.beginPath(); ctx.ellipse(0, 0.12 * w, 0.58 * w, 0.2 * w, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke()
+    for (const s of [-1, 1]) {
+      const sway = Math.sin(ph(t, 3.2) + s) * 0.06 * w
+      const tip = { x: s * 0.45 * w + sway, y: -0.62 * w }
+      ctx.strokeStyle = '#444'
+      ctx.lineWidth = 0.02 * w
+      ctx.beginPath(); ctx.moveTo(s * 0.3 * w, -0.08 * w); ctx.quadraticCurveTo(s * 0.32 * w, -0.4 * w, tip.x, tip.y); ctx.stroke()
+      heartPath(ctx, tip.x, tip.y - 0.05 * w, 0.32 * w)
+      ctx.fillStyle = linear(ctx, tip.x, tip.y - 0.2 * w, tip.x, tip.y + 0.1 * w, [[0, '#ff8fb1'], [1, '#e8204a']])
+      ctx.fill()
+    }
+  })
+  rosyCheeks(ctx, g, 0.4)
+}
+
+function witchHat(ctx: Ctx, g: FaceGeom, t: number) {
+  const w = g.w
+  const anchor = up(g.pts(FOREHEAD), g.angle, w * 0.1)
+  at(ctx, anchor, g.angle - 0.08, () => {
+    // brim
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.95 * w, 0.2 * w, 0, 0, Math.PI * 2)
+    ctx.fillStyle = '#1f1530'; ctx.fill()
+    // crooked cone
+    ctx.beginPath()
+    ctx.moveTo(-0.45 * w, -0.02 * w)
+    ctx.quadraticCurveTo(-0.3 * w, -0.7 * w, 0.1 * w, -1.05 * w)
+    ctx.quadraticCurveTo(0.35 * w, -1.25 * w, 0.62 * w, -1.08 * w)
+    ctx.quadraticCurveTo(0.3 * w, -0.95 * w, 0.28 * w, -0.65 * w)
+    ctx.quadraticCurveTo(0.42 * w, -0.3 * w, 0.45 * w, -0.02 * w)
+    ctx.closePath()
+    ctx.fillStyle = linear(ctx, -0.45 * w, 0, 0.45 * w, -0.8 * w, [[0, '#2d1b4e'], [1, '#120a20']])
+    ctx.fill()
+    // band + buckle
+    ctx.fillStyle = '#8b3fd9'
+    ctx.beginPath(); ctx.moveTo(-0.45 * w, -0.02 * w); ctx.lineTo(0.45 * w, -0.02 * w); ctx.lineTo(0.42 * w, -0.17 * w); ctx.lineTo(-0.41 * w, -0.17 * w); ctx.closePath(); ctx.fill()
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 0.03 * w
+    ctx.strokeRect(-0.1 * w, -0.16 * w, 0.2 * w, 0.13 * w)
+    const tw = Math.max(0, Math.sin(ph(t, 2.6)))
+    star(ctx, 0.2 * w, -0.6 * w, 0.06 * w * (0.5 + tw), '#ffd36b', 5, 0.45)
+  })
 }
 
 // ---------------------------------------------------------------- client-side face swap

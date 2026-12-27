@@ -1,7 +1,7 @@
 // Mixes the voice track / clip audio / synthesised BGM into one destination:
 // the speakers for preview, or a MediaStream for video export.
 
-import { scheduleJingle } from './jingle'
+import { scheduleMusic, type MusicId } from './music'
 import type { AudioFeatures } from './layers'
 
 let ctx: AudioContext | null = null
@@ -48,7 +48,7 @@ export interface MixOptions {
   /** element whose own audio should be heard, used when there's no decoded buffer */
   voiceEl: HTMLMediaElement | null
   voiceVolume: number
-  bgm: { enabled: boolean; volume: number }
+  bgm: { enabled: boolean; volume: number; music?: MusicId }
   destination: AudioNode
   seconds: number
   /** start the voice / clip sound this many seconds in (storyboard) */
@@ -108,7 +108,7 @@ export async function startMix(opts: MixOptions): Promise<MixHandle> {
     if (opts.swellAt != null) bgmGain.gain.setTargetAtTime(opts.bgm.volume * 1.4, startAt + opts.swellAt, 0.6)
     bgmGain.connect(master)
     if (!voiceSrc) bgmGain.connect(analyser) // react to the music when there's no voice
-    stopBgm = scheduleJingle(ac, bgmGain, startAt, opts.seconds)
+    stopBgm = scheduleMusic(opts.bgm.music ?? 'jingle', ac, bgmGain, startAt, opts.seconds)
   }
   // bring the music back up once the voice has finished
   const unduck = () => {

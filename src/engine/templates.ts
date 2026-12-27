@@ -10,6 +10,16 @@ import { drawSnow } from './overlays'
 import { CINEMA_INTRO, renderCinema } from './cinema'
 import { renderSleigh, sleighTimeline } from './sleigh'
 import {
+  countdownTimeline,
+  hongbaoTimeline,
+  lanternTimeline,
+  photoboothTimeline,
+  renderCountdown,
+  renderHongbao,
+  renderLantern,
+  renderPhotobooth,
+} from './festiveTemplates'
+import {
   clamp01,
   drawAccessories,
   drawBackground,
@@ -41,12 +51,16 @@ export interface TemplateInfo {
 export const TEMPLATES: TemplateInfo[] = [
   { id: 'cinema', name: 'Movie Magic', emoji: '🎞️', blurb: 'Cinematic: opening titles, rack focus, twinkling lights, fairy-dust comet, gold title' },
   { id: 'sleigh', name: "Santa's Sleigh Ride", emoji: '🛷', blurb: 'You are Santa! Fly the reindeer over the rooftops delivering presents' },
-  { id: 'classic', name: 'Classic Card', emoji: '🎄', blurb: 'You in the scene with snow, lights and frame' },
+  { id: 'classic', name: 'Classic Card', emoji: '💌', blurb: 'You in the scene with festive sparkle, lights and a frame' },
   { id: 'snowglobe', name: 'Snow-Globe Cinema', emoji: '🔮', blurb: 'Inside a glass snow globe, swirling snow, gentle 3D drift' },
   { id: 'singalong', name: 'Sing-Along Stage', emoji: '🎤', blurb: 'Lights, star and sparks dance to your voice' },
   { id: 'storyboard', name: '3-Beat Movie', emoji: '🎬', blurb: 'Wide shot → your greeting → close-up sign-off (16–20 s)' },
   { id: 'papercraft', name: 'Paper-Craft Diorama', emoji: '✂️', blurb: 'Handmade pop-up paper layers, stop-motion feel' },
   { id: 'aurora', name: 'Before & After Aurora', emoji: '🌌', blurb: 'An aurora wipe reveals your festive persona' },
+  { id: 'countdown', name: 'Midnight Countdown', emoji: '🎆', blurb: '3 · 2 · 1… fireworks, confetti cannons and the new year in gold' },
+  { id: 'photobooth', name: 'Party Photo Booth', emoji: '📸', blurb: 'Flash! Three poses with fun props, printed on a photo strip' },
+  { id: 'lantern', name: 'Lantern Night', emoji: '🏮', blurb: 'Red doors swing open: swinging lanterns, firecrackers and lucky coins' },
+  { id: 'hongbao', name: 'Red Envelope Surprise', emoji: '🧧', blurb: 'A lucky red envelope bursts open with gold coins and your card' },
 ]
 
 type Renderer = (ctx: Ctx, W: number, H: number, s: RenderSettings, inp: RenderInputs) => Rect | null
@@ -69,6 +83,10 @@ export function renderTemplate(ctx: Ctx, W: number, H: number, s: RenderSettings
     storyboard: renderStoryboard,
     papercraft: renderPaperCraft,
     aurora: renderAurora,
+    countdown: (c, w, h, st, i) => renderCountdown(c, w, h, st, i, timelineOf(i, 'countdown')),
+    photobooth: (c, w, h, st, i) => renderPhotobooth(c, w, h, st, i, timelineOf(i, 'photobooth')),
+    lantern: (c, w, h, st, i) => renderLantern(c, w, h, st, i, timelineOf(i, 'lantern')),
+    hongbao: (c, w, h, st, i) => renderHongbao(c, w, h, st, i, timelineOf(i, 'hongbao')),
   }
   return (r[s.template ?? 'classic'] ?? renderClassic)(ctx, W, H, s, inp)
 }
@@ -97,6 +115,10 @@ export function defaultTimeline(template: Template, voiceDur: number, baseDurati
   let duration = baseDuration
   let finaleAt = duration - 2.6
   if (template === 'sleigh') return sleighTimeline(voiceDur)
+  if (template === 'countdown') return countdownTimeline(voiceDur)
+  if (template === 'photobooth') return photoboothTimeline(voiceDur)
+  if (template === 'lantern') return lanternTimeline(voiceDur)
+  if (template === 'hongbao') return hongbaoTimeline(voiceDur)
   if (template === 'cinema') {
     // the voice starts as the opening titles clear
     const delay = CINEMA_INTRO - 0.6

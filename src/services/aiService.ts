@@ -8,11 +8,12 @@
 //   VITE_VIDEO_FACE_SWAP_API_URL  POST multipart: video, preset, target_face? -> { jobId }
 //                                 GET  ?id=<jobId> -> { status, progress?, url?, error? }
 
-export type AiFacePreset = 'pixar3d' | 'anime' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
+export type AiFacePreset = 'pixar3d' | 'anime' | 'costume' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
 
 export const AI_PRESETS: { id: AiFacePreset; label: string; prompt: string }[] = [
   { id: 'pixar3d', label: '3D Movie Star', prompt: 'a 3D animated movie character portrait of the person, big expressive eyes, soft studio lighting, festive Christmas sweater, highly detailed, cute' },
-  { id: 'anime', label: 'Anime Chibi', prompt: 'cute anime chibi holiday character of the person, pastel colours, Santa hat, sparkles, clean line art' },
+  { id: 'anime', label: 'Anime Chibi', prompt: 'cute anime chibi holiday character of the person, pastel colours, sparkles, clean line art' },
+  { id: 'costume', label: 'Festival costume', prompt: 'the person in a festive costume for the occasion' },
   { id: 'santa', label: 'Santa Claus', prompt: 'the person as Santa Claus, red suit with white fur trim, fluffy white beard, rosy cheeks, cozy warm lighting' },
   { id: 'mrsclaus', label: 'Mrs. Claus', prompt: 'the person as Mrs. Claus, red velvet dress with white trim, round gold glasses, warm smile, cozy kitchen' },
   { id: 'elf', label: 'Christmas Elf', prompt: "the person as a Christmas elf, green and red outfit, pointy ears, striped hat with a bell, Santa's workshop" },
@@ -61,13 +62,14 @@ async function toImageBlob(res: Response): Promise<Blob> {
 export async function transformFaceImage(
   image: Blob,
   preset: AiFacePreset,
-  opts: { targetFace?: Blob | null; signal?: AbortSignal } = {},
+  opts: { targetFace?: Blob | null; signal?: AbortSignal; festival?: string } = {},
 ): Promise<Blob> {
   if (!aiConfig.faceSwapUrl) throw new AiNotConfiguredError('AI face transform', 'VITE_FACE_SWAP_API_URL')
   const form = new FormData()
   form.append('image', image, 'selfie.png')
   form.append('preset', preset)
   form.append('prompt', AI_PRESETS.find((p) => p.id === preset)?.prompt ?? '')
+  if (opts.festival) form.append('festival', opts.festival)
   if (opts.targetFace) form.append('target_face', opts.targetFace, 'target.png')
   const res = await fetch(aiConfig.faceSwapUrl, { method: 'POST', body: form, signal: opts.signal })
   return toImageBlob(res)
@@ -75,15 +77,16 @@ export async function transformFaceImage(
 
 export async function generateBackground(
   prompt: string,
-  opts: { aspect?: string; signal?: AbortSignal } = {},
+  opts: { aspect?: string; signal?: AbortSignal; festival?: string; festivalName?: string } = {},
 ): Promise<Blob> {
   if (!aiConfig.imageGenUrl) throw new AiNotConfiguredError('AI background generation', 'VITE_IMAGE_GEN_API_URL')
   const res = await fetch(aiConfig.imageGenUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      prompt: `${prompt}. Festive Christmas background scene, no people, high detail, wide establishing shot`,
+      prompt: `${prompt}. Festive ${opts.festivalName ?? 'Christmas'} background scene, no people, high detail, wide establishing shot`,
       aspect: opts.aspect ?? '4:5',
+      festival: opts.festival,
     }),
     signal: opts.signal,
   })

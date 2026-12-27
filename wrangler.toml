@@ -1,5 +1,6 @@
-# Cloudflare Pages config: https://christmas-gift-studio.pages.dev
-name = "christmas-gift-studio"
+# Cloudflare Pages config: https://giftcreator.pages.dev
+# (the Christmas-only original stays at christmas-gift-studio.pages.dev, git tag christmas-v1)
+name = "giftcreator"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
@@ -12,5 +13,5 @@ GOOGLE_IMAGE_MODEL = "gemini-2.5-flash-image"
 # Usage stats + AI quota storage (schema.sql)
 [[d1_databases]]
 binding = "DB"
-database_name = "christmas-gift-studio"
-database_id = "3c2db3f3-967b-4738-8b2a-64303e3ceeac"
+database_name = "giftcreator"
+database_id = "df782b6b-fa9f-4cca-ab13-ca95e3c26b41"

@@ -13,7 +13,7 @@ import { SubjectProcessor, type SubjectSource } from './subject'
 import { ensureVision } from './vision'
 import { ensureQr } from './qrBadge'
 import { setLoop } from './draw'
-import { SITE_URL } from '../site'
+import { qrUrlFor } from '../site'
 import type { ProcessedSubject } from './subject'
 import type { FacePatch } from './faceFilters'
 
@@ -35,6 +35,7 @@ export function settingsOf(s: AppState): RenderSettings {
     effects: s.effects,
     stickers: s.stickers,
     template: s.template,
+    theme: s.theme,
   }
 }
 
@@ -47,8 +48,10 @@ async function loadBg(s: AppState): Promise<BgSource> {
 async function loadFonts(s: AppState) {
   try {
     await Promise.all([
-      document.fonts.load(`700 80px "${s.text.font}"`),
+      document.fonts.load(`700 80px "${s.text.font}"`, `${s.text.title} ${s.text.subtitle}`),
       document.fonts.load('600 40px Fredoka'),
+      document.fonts.load('700 80px "Cinzel Decorative"', '0123456789'),
+      document.fonts.load('400 80px "Ma Shan Zheng"', '福大吉利月春鼠牛虎兔龙蛇马羊猴鸡狗猪'),
     ])
   } catch { /* fonts are a nice-to-have */ }
 }
@@ -61,7 +64,7 @@ interface PicturePrep {
 
 /** Loads everything a still card needs (background, processed subject, fonts, QR). */
 async function preparePicture(s: AppState, maxSize: number): Promise<PicturePrep> {
-  await Promise.all([loadFonts(s), ensureQr(SITE_URL)])
+  await Promise.all([loadFonts(s), ensureQr(qrUrlFor(s.festival))])
   if (s.subject && (s.removeBg || needsFaces(s))) await ensureVision()
   const bg = await loadBg(s)
   let src: SubjectSource | null = null
@@ -183,7 +186,7 @@ export async function exportVideo(
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')!
-  await Promise.all([loadFonts(s), ensureQr(SITE_URL)])
+  await Promise.all([loadFonts(s), ensureQr(qrUrlFor(s.festival))])
   if (s.subject && (s.removeBg || needsFaces(s))) await ensureVision()
   const bg = await loadBg(s)
 

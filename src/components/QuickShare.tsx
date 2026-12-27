@@ -4,6 +4,9 @@ import { getState, useStore } from '../store'
 import { exportGif, exportPicture } from '../engine/exporter'
 import { downloadBlob } from '../engine/media'
 import { track } from '../services/analytics'
+import { shareInfo } from '../festivals'
+import { MUSIC_LABEL } from '../engine/music'
+const shareMeta = () => { const i = shareInfo(getState().festival); return { title: i.title, text: i.text } }
 import { Notice } from './ui'
 
 const stamp = () => new Date().toISOString().slice(0, 10)
@@ -13,7 +16,7 @@ async function shareOrDownload(blob: Blob, filename: string) {
   const file = new File([blob], filename, { type: blob.type })
   try {
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Merry Christmas!', text: 'A Christmas greeting for you 🎄' })
+      await navigator.share({ files: [file], ...shareMeta() })
       track('share')
       return
     }
@@ -58,7 +61,7 @@ export function QuickShare() {
     const { audioSource, voice, bgm } = getState()
     const parts = [
       audioSource === 'voice' && voice ? '🎙️ your recorded voice' : audioSource === 'clip' ? '🎤 your voice from the clip' : null,
-      bgm.enabled && bgm.volume > 0 ? '🔔 Jingle Bells music' : null,
+      bgm.enabled && bgm.volume > 0 ? MUSIC_LABEL[bgm.music] : null,
     ].filter(Boolean)
     return (
       <div className="space-y-2">
@@ -91,7 +94,7 @@ export function QuickShare() {
         onClick={() => run('Preparing…', async () => {
           const b = await getPng()
           track('picture')
-          await shareOrDownload(b, `christmas-card-${stamp()}.png`)
+          await shareOrDownload(b, `${shareInfo(getState().festival).file}-${stamp()}.png`)
         })}
       >
         📤 Share my card
@@ -102,7 +105,7 @@ export function QuickShare() {
           className="btn-primary"
           disabled={!!busy}
           onClick={() => run('Saving…', async () => {
-            downloadBlob(await getPng(), `christmas-card-${stamp()}.png`)
+            downloadBlob(await getPng(), `${shareInfo(getState().festival).file}-${stamp()}.png`)
             track('picture')
           })}
         >
@@ -117,7 +120,7 @@ export function QuickShare() {
             try {
               const b = await exportGif(getState(), (p) => setBusy(`Animating… ${Math.round(p * 100)}%`))
               track('picture')
-              await shareOrDownload(b, `christmas-card-${stamp()}.gif`)
+              await shareOrDownload(b, `${shareInfo(getState().festival).file}-${stamp()}.gif`)
             } finally {
               getState().set({ exporting: false })
             }
@@ -126,7 +129,7 @@ export function QuickShare() {
           {busy?.startsWith('Animating') ? busy : '✨ Animated GIF'}
         </button>
       </div>
-      <p className="text-xs text-white/60">Want an elf, reindeer, cartoon or your own message? Use the steps above. Your photo stays.</p>
+      <p className="text-xs text-white/60">Want different props, a cartoon look or your own message? Use the steps above. Your photo stays.</p>
       {error && <Notice tone="error">{error}</Notice>}
     </div>
   )

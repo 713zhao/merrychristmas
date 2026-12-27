@@ -162,7 +162,7 @@ export function PreviewCanvas() {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         className="block h-auto w-auto max-w-full max-h-[42dvh] lg:max-h-[calc(100dvh-8.5rem)] rounded-2xl shadow-2xl shadow-black/50 ring-1 ring-gold/30 touch-none select-none"
-        aria-label="Live preview of your Christmas creation"
+        aria-label="Live preview of your greeting"
       />
       {countdown !== null && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">

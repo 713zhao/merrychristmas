@@ -26,10 +26,14 @@ export interface Voice {
 /** Pixel style applied to the whole subject. */
 export type FaceStyle = 'original' | 'cartoon' | 'anime'
 /** AR character accessories placed on detected faces. */
-export type FaceCharacter = 'none' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
+export type FaceCharacter =
+  | 'none' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
+  | 'partyhat' | 'glasses' | 'tiara' | 'fortune' | 'zodiac' | 'hearts' | 'bunny' | 'witch'
 
 /** Signature animation style (scene engine), see engine/templates.ts. */
-export type Template = 'cinema' | 'sleigh' | 'classic' | 'snowglobe' | 'singalong' | 'storyboard' | 'papercraft' | 'aurora'
+export type Template =
+  | 'cinema' | 'sleigh' | 'classic' | 'snowglobe' | 'singalong' | 'storyboard' | 'papercraft' | 'aurora'
+  | 'countdown' | 'photobooth' | 'lantern' | 'hongbao'
 
 export type FrameStyle = 'none' | 'gold' | 'candy' | 'holly'
 export type AudioSource = 'voice' | 'clip' | 'none'

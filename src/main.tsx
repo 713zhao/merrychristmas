@@ -7,10 +7,11 @@ import { track, startPresence } from './services/analytics'
 import { Landing } from './pages/Landing'
 import { StatsPage } from './pages/StatsPage'
 import { Snowfall } from './components/Snowfall'
-import { SITE_NAME, SITE_URL } from './site'
+import { SITE_NAME, qrUrlFor } from './site'
+import { getState } from './store'
 import { ensureQr } from './engine/qrBadge'
 
-void ensureQr(SITE_URL)
+void ensureQr(qrUrlFor(getState().festival))
 startPresence()
 
 const TITLES: Record<string, string> = {
@@ -23,7 +24,7 @@ function Root() {
   const path = usePath()
   const isStudio = path === '/' || path.startsWith('/create')
   useEffect(() => {
-    document.title = TITLES[path] ?? `${SITE_NAME}: Christmas cards & video greetings starring you`
+    document.title = TITLES[path] ?? `${SITE_NAME}: festive cards & video greetings starring you`
     track('pageview')
   }, [path])
   if (isStudio) return <App />
@@ -43,9 +44,9 @@ createRoot(document.getElementById('root')!).render(
 
 // dev-only handle for visual test harnesses (stripped from production builds)
 if (import.meta.env.DEV) {
-  void Promise.all([import('./engine/compositor'), import('./engine/subject'), import('./engine/vision'), import('./engine/templates'), import('./engine/draw')]).then(
-    ([compositor, subject, vision, templates, draw]) => {
-      ;(window as unknown as { __engine: unknown }).__engine = { ...compositor, ...subject, ...vision, ...templates, ...draw }
+  void Promise.all([import('./engine/compositor'), import('./engine/subject'), import('./engine/vision'), import('./engine/templates'), import('./engine/draw'), import('./store'), import('./engine/exporter')]).then(
+    ([compositor, subject, vision, templates, draw, store, exporter]) => {
+      ;(window as unknown as { __engine: unknown }).__engine = { ...compositor, ...subject, ...vision, ...templates, ...draw, useStore: store.useStore, exporter }
     },
   )
 }

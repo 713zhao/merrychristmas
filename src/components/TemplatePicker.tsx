@@ -1,6 +1,7 @@
 import { getState, useStore } from '../store'
 import type { Template } from '../types'
 import { TEMPLATES } from '../engine/templates'
+import { festivalById } from '../festivals'
 import { Notice } from './ui'
 
 /** Applies sensible companions for a template (only when the user hasn't chosen otherwise). */
@@ -8,10 +9,10 @@ function choose(id: Template) {
   const s = getState()
   const patch: Partial<typeof s> = { template: id }
   if (id === 'aurora' && s.faceCharacter === 'none' && s.faceStyle === 'original') {
-    patch.faceCharacter = 'elf'
+    patch.faceCharacter = festivalById(s.festival)?.characters.find((c) => c !== 'none') ?? 'none'
     patch.faceStyle = 'cartoon'
   }
-  if (id === 'snowglobe' || id === 'papercraft' || id === 'cinema') patch.removeBg = true
+  if (id === 'snowglobe' || id === 'papercraft' || id === 'cinema' || id === 'countdown' || id === 'lantern') patch.removeBg = true
   s.set(patch)
 }
 
@@ -23,17 +24,29 @@ function Hint() {
   if (template === 'storyboard' && mode === 'video') return <Notice>🎬 A 16–20 second mini-movie: wide shot, then your voice greeting, then a close-up sign-off.</Notice>
   if (template === 'sleigh') return <Notice>🛷 Your face appears as Santa in the flying sleigh. Look straight at the camera for the best fit. Video: fly-in, close-up for your voice, then off across the moon.</Notice>
   if (template === 'cinema') return <Notice>🎞️ Opening titles, rack focus, twinkling lights and a fairy-dust comet. Looks best with a 🎬 Movie scene, and with the ✨ 3D Movie Star AI look on the Face step.</Notice>
+  if (template === 'countdown') return <Notice>🎆 3 · 2 · 1… midnight! Fireworks, confetti cannons and the new year in gold. Your voice starts right after midnight.</Notice>
+  if (template === 'photobooth') return <Notice>📸 Three flashes, three poses with different props, printed on a photo strip. Pick your favourite prop on the Face step for the first shot.</Notice>
+  if (template === 'lantern') return <Notice>🏮 Red doors swing open onto your scene: swinging lanterns, firecrackers and lucky coins.</Notice>
+  if (template === 'hongbao') return <Notice>🧧 A lucky red envelope wobbles, bursts open with gold coins, and your card rises out of it.</Notice>
   if (template === 'aurora') return <Notice>🌌 Starts with your original photo, then an aurora wipe reveals your festive look (pick it on the Face step).</Notice>
   if (template !== 'classic' && mode === 'picture') return <Notice>✨ Animated templates look best in 🎬 Video mode or as an animated GIF.</Notice>
   return null
 }
 
+/** The festival's templates, in its order. */
+function useTemplates() {
+  const festival = useStore((s) => s.festival)
+  const ids = festivalById(festival)?.templates ?? TEMPLATES.map((t) => t.id)
+  return ids.map((id) => TEMPLATES.find((t) => t.id === id)!).filter(Boolean)
+}
+
 export function TemplatePicker({ compact = false }: { compact?: boolean }) {
   const template = useStore((s) => s.template)
+  const list = useTemplates()
   if (compact) {
     return (
       <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Animation style">
-        {TEMPLATES.map((t) => (
+        {list.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -52,7 +65,7 @@ export function TemplatePicker({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Animation style">
-        {TEMPLATES.map((t) => (
+        {list.map((t) => (
           <button
             key={t.id}
             type="button"

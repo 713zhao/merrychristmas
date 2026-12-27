@@ -15,7 +15,7 @@ async function makePoster(url: string): Promise<Blob> {
   c.width = W
   c.height = H
   const ctx = c.getContext('2d')!
-  await Promise.all([document.fonts.load('700 120px "Mountains of Christmas"'), document.fonts.load('600 40px Fredoka')]).catch(() => {})
+  await Promise.all([document.fonts.load('700 120px "Berkshire Swash"'), document.fonts.load('600 40px Fredoka')]).catch(() => {})
   ctx.drawImage(sceneStatic(getScene('city'), W, H), 0, 0)
   getScene('city').drawDynamic?.(ctx, W, H, 2)
   drawSnow(ctx, W, H, 3)
@@ -24,11 +24,11 @@ async function makePoster(url: string): Promise<Blob> {
   ctx.fillRect(0, 0, W, H)
   ctx.textAlign = 'center'
   ctx.fillStyle = '#d4af37'
-  ctx.font = '700 150px "Mountains of Christmas", serif'
-  ctx.fillText('Merry Christmas!', W / 2, 300)
+  ctx.font = '700 140px "Berkshire Swash", serif'
+  ctx.fillText('Celebrate with you!', W / 2, 300)
   ctx.fillStyle = '#faf7f2'
   ctx.font = '600 54px Fredoka, sans-serif'
-  ctx.fillText('Make your own Christmas card', W / 2, 400)
+  ctx.fillText('Make your own festive card', W / 2, 400)
   ctx.fillText('or video greeting, free', W / 2, 470)
   const qrSize = 640
   const qx = (W - qrSize) / 2, qy = 560
@@ -42,7 +42,7 @@ async function makePoster(url: string): Promise<Blob> {
   ctx.fillText('📱 Scan me!', W / 2, qy + qrSize + 150)
   ctx.fillStyle = '#faf7f2'
   ctx.font = '600 42px Fredoka, sans-serif'
-  ctx.fillText('🎅 Santa  ·  🧝 Elf  ·  🦌 Reindeer  ·  🎨 Cartoon', W / 2, qy + qrSize + 240)
+  ctx.fillText('🎆 New Year · 🧧 Lunar New Year · 🎂 Birthday · 🎄 Christmas', W / 2, qy + qrSize + 240)
   ctx.font = '500 38px Fredoka, sans-serif'
   ctx.fillStyle = 'rgba(250,247,242,0.85)'
   ctx.fillText(url.replace(/^https?:\/\//, ''), W / 2, H - 110)
@@ -72,7 +72,7 @@ export function QrCard({ url = SITE_URL }: { url?: string }) {
           type="button"
           className="btn-ghost"
           disabled={!src}
-          onClick={async () => downloadBlob(await (await fetch(src!)).blob(), 'christmas-gift-studio-qr.png')}
+          onClick={async () => downloadBlob(await (await fetch(src!)).blob(), 'gift-creator-qr.png')}
         >
           ⬇️ QR code
         </button>
@@ -83,7 +83,7 @@ export function QrCard({ url = SITE_URL }: { url?: string }) {
           onClick={async () => {
             setBusy(true)
             try {
-              downloadBlob(await makePoster(url), 'christmas-gift-studio-poster.png')
+              downloadBlob(await makePoster(url), 'gift-creator-poster.png')
             } finally {
               setBusy(false)
             }

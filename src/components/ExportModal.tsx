@@ -5,6 +5,8 @@ import { downloadBlob } from '../engine/media'
 import { stopPreview } from '../engine/previewPlayer'
 import { Notice } from './ui'
 import { ShareBar } from './ShareBar'
+import { shareInfo } from '../festivals'
+const shareMeta = () => { const i = shareInfo(getState().festival); return { title: i.title, text: i.text } }
 import { track } from '../services/analytics'
 
 type Result = { blob: Blob; url: string; filename: string; kind: 'image' | 'video'; note?: string }
@@ -43,7 +45,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
         if (s.mode === 'picture') {
           setPhase('Painting your card…')
           const blob = await exportPicture(s)
-          const r: Result = { blob, url: objectUrl(blob), filename: `christmas-card-${stamp}.png`, kind: 'image' }
+          const r: Result = { blob, url: objectUrl(blob), filename: `${shareInfo(getState().festival).file}-${stamp}.png`, kind: 'image' }
           setPng(r)
           setResult(r)
           track('picture')
@@ -59,7 +61,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
           setResult({
             blob: res.blob,
             url: objectUrl(res.blob),
-            filename: `christmas-greeting-${stamp}.${res.ext}`,
+            filename: `${shareInfo(getState().festival).file}-${stamp}.${res.ext}`,
             kind: 'video',
             note: res.ext === 'webm' ? 'Saved as WebM, which plays in Chrome, Firefox, Android and WhatsApp. Safari exports MP4.' : undefined,
           })
@@ -85,7 +87,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
     getState().set({ exporting: true })
     try {
       const blob = await exportGif(getState(), setGifProgress, abort.current?.signal)
-      const r: Result = { blob, url: objectUrl(blob), filename: `christmas-card-${new Date().toISOString().slice(0, 10)}.gif`, kind: 'image', note: 'Animated GIF loops forever, great for WhatsApp, Telegram and email.' }
+      const r: Result = { blob, url: objectUrl(blob), filename: `${shareInfo(getState().festival).file}-${new Date().toISOString().slice(0, 10)}.gif`, kind: 'image', note: 'Animated GIF loops forever, great for WhatsApp, Telegram and email.' }
       setGif(r)
       setResult(r)
     } catch (e) {
@@ -111,8 +113,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
     try {
       await navigator.share({
         files: [new File([result.blob], result.filename, { type: result.blob.type })],
-        title: 'Merry Christmas!',
-        text: 'A Christmas greeting for you 🎄',
+        ...shareMeta(),
       })
     } catch { /* user cancelled */ }
   }
@@ -162,7 +163,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
             )}
             <div className="overflow-hidden rounded-xl bg-black/30">
               {result.kind === 'image' ? (
-                <img src={result.url} alt="Your Christmas card" className="mx-auto max-h-[55dvh] w-auto" />
+                <img src={result.url} alt="Your greeting card" className="mx-auto max-h-[55dvh] w-auto" />
               ) : (
                 <video src={result.url} controls playsInline autoPlay className="mx-auto max-h-[55dvh] w-auto" />
               )}

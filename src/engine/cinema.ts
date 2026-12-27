@@ -12,7 +12,8 @@
 
 import { mulberry32, loopSeconds, ph, radial, linear, star, type Ctx } from './draw'
 import type { Rect } from './faceFilters'
-import { wrapLines } from './overlays'
+import { drawSnow, wrapLines } from './overlays'
+import { theme } from './theme'
 import { photoSceneByUrl, type SceneMood } from './photoScenes'
 import {
   clamp01,
@@ -511,25 +512,39 @@ export function drawGrade(ctx: Ctx, W: number, H: number, t: number, grainOn: bo
   ctx.restore()
 }
 
-/** Metallic gold title that writes itself in letter by letter, with a shimmer sweeping across. */
-export function drawTitle(ctx: Ctx, W: number, H: number, s: RenderSettings, since: number, t: number) {
+/** Where the gold title goes: short titles shrink (down to 70%) rather than wrap onto two lines. */
+export function titleLayout(ctx: Ctx, W: number, H: number, s: RenderSettings) {
   const text = s.text
-  if (!text.title.trim() && !text.subtitle.trim()) return
   const u = unit(W)
   const script = /Great Vibes/.test(text.font)
-  const size = (script ? 150 : 124) * u * (W > H ? 0.8 : 1)
+  let size = (script ? 150 : 124) * u * (W > H ? 0.8 : 1)
   const subSize = 46 * u
-  const font = `700 ${size}px "${text.font}", Georgia, serif`
+  const fontAt = (px: number) => `700 ${px}px "${text.font}", Georgia, serif`
   const subFont = `italic 700 ${subSize}px "Playfair Display", Georgia, serif`
+  const title = text.title.trim()
   ctx.save()
-  ctx.font = font
-  const lines = text.title.trim() ? wrapLines(ctx, text.title.trim(), W * 0.86) : []
+  ctx.font = fontAt(size)
+  if (title && title.length <= 24) {
+    const w = ctx.measureText(title).width
+    if (w > W * 0.86) size = Math.max(size * 0.7, (size * W * 0.86) / w)
+    ctx.font = fontAt(size)
+  }
+  const lines = title ? wrapLines(ctx, title, W * 0.86) : []
   ctx.font = subFont
   const subLines = text.subtitle.trim() ? wrapLines(ctx, text.subtitle.trim(), W * 0.8) : []
   ctx.restore()
   const lineH = size * 1.05
   const blockH = lines.length * lineH + (subLines.length ? subLines.length * subSize * 1.35 + 20 * u : 0)
   const top = text.position === 'top' ? H * 0.05 : H - H * 0.055 - blockH
+  return { size, subSize, font: fontAt(size), subFont, lines, subLines, lineH, blockH, top, bottom: top + blockH }
+}
+
+/** Metallic gold title that writes itself in letter by letter, with a shimmer sweeping across. */
+export function drawTitle(ctx: Ctx, W: number, H: number, s: RenderSettings, since: number, t: number) {
+  const text = s.text
+  if (!text.title.trim() && !text.subtitle.trim()) return
+  const u = unit(W)
+  const { size, subSize, font, subFont, lines, subLines, lineH, blockH, top } = titleLayout(ctx, W, H, s)
   const pad = 40 * u
   const cw = Math.round(W)
   const ch = Math.round(blockH + pad * 2)
@@ -652,7 +667,7 @@ function drawIntro(ctx: Ctx, W: number, H: number, lt: number) {
     ctx.textBaseline = 'middle'
     ctx.font = `700 ${40 * u}px "Playfair Display", Georgia, serif`
     ctx.fillStyle = '#f3dca0'
-    const label = 'A  C H R I S T M A S   G R E E T I N G'
+    const label = theme().intro.split(' ').map((w) => w.split('').join(' ')).join('   ')
     ctx.fillText(label, W / 2, H * 0.46)
     const tw = ctx.measureText(label).width
     ctx.fillStyle = linear(ctx, W / 2 - tw / 2, 0, W / 2 + tw / 2, 0, [[0, 'rgba(243,220,160,0)'], [0.5, 'rgba(243,220,160,0.9)'], [1, 'rgba(243,220,160,0)']])
@@ -715,6 +730,8 @@ export function renderCinema(ctx: Ctx, W: number, H: number, s: RenderSettings, 
   }
 
   drawParticles(ctx, W, H, t, mood, 'near', s.effects.snow)
+  // festival particles (confetti, coins, petals…) on top of the cinematic dust
+  if (s.effects.snow && theme().particles !== 'snow') drawSnow(ctx, W, H, t)
   drawGrade(ctx, W, H, t, !loop)
 
   // finale glow

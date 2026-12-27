@@ -1,6 +1,14 @@
-# 🎄 Christmas Creator Studio
+# 🎁 Gift Creator
 
-A festive, mobile-friendly web app for making personalised **Christmas greeting cards (PNG)** and **greeting videos (MP4/WebM)**: pick a scene, add your selfie (photo or video), record your voice, turn yourself into Santa / an elf / a reindeer or a cartoon, decorate, and download.
+A festive, mobile-friendly web app for making personalised **greeting cards (PNG / GIF)** and **greeting videos (MP4/WebM)** for every celebration: pick a scene, add your selfie (photo or video), record your voice, add festive props or a cartoon look, decorate, and download.
+
+Live at **https://giftcreator.pages.dev**. The original Christmas-only version is still live at https://christmas-gift-studio.pages.dev (git tag `christmas-v1`).
+
+## Festivals
+
+The studio opens on the next festival by date (`src/festivals.ts`): New Year, Chinese New Year, Valentine's Day, Easter, Mother's Day, Father's Day, Mid-Autumn, Halloween, Diwali, Thanksgiving and Christmas, plus Birthday for any day. Lunar festival dates come from lookup tables (2025–2036). Users switch with the chips under the header, or with a link such as `/?f=cny`. Each festival sets its own templates, scenes, greeting and font, face props, particles (confetti, lucky coins, petals, snow…), lights, stickers, music and AI prompts.
+
+Festival animation templates (`src/engine/festiveTemplates.ts`): 🎆 Midnight Countdown, 📸 Party Photo Booth, 🏮 Lantern Night and 🧧 Red Envelope Surprise, alongside the original Movie Magic, Santa's Sleigh Ride, Snow-Globe and others.
 
 Everything runs **in the browser, with no API keys**. AI face transformation and AI backgrounds (Google Gemini) are optional extras.
 
