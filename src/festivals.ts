@@ -93,7 +93,7 @@ export const FESTIVALS: Festival[] = [
     look: { particles: 'confetti', lights: 'gold', bulbs: ['#ffe9a8', '#ffd36b', '#fff4d6', '#f7c55a'], colors: ['#ffd36b', '#f4f1e8', '#c9a14a', '#ff6b9a', '#6bd4ff', '#b48cff'], intro: 'A NEW YEAR GREETING' },
     ai: ['pixar3d', 'costume', 'anime', 'custom'],
     costume: 'Party Glam',
-    bgIdeas: ['Fireworks over a snowy mountain lake', 'Golden midnight party with balloons', 'City skyline countdown at midnight', 'Champagne and glitter bokeh'],
+    bgIdeas: ['Fireworks over a snowy mountain lake', 'Golden midnight party with balloons', 'City skyline countdown at midnight', 'Gold glitter and balloon bokeh'],
     share: 'Make your own New Year greeting video in seconds: countdown, fireworks and you! 🎆',
   },
   {

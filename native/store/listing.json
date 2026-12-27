@@ -13,7 +13,7 @@
  "promotionalText": "New Year fireworks, Lunar New Year lanterns, birthday photo booths and more: snap a selfie and send a festive card or video starring you, in under a minute.",
  "description": "Gift Creator turns your selfie into a festive greeting card or video, starring you.\n\nIt knows what's coming up: open the app and it's ready for the next celebration, from New Year and Chinese New Year to Valentine's Day, Easter, Mother's and Father's Day, Mid-Autumn, Halloween, Diwali, Thanksgiving, Christmas and birthdays. Switch festival with one tap.\n\nHOW IT WORKS\n• Snap a photo or record a selfie video, and add a voice message if you like.\n• Pick an animation and a cinematic scene.\n• Add fun props that follow your face: party hats, New Year glasses, a lucky cap, bunny ears, Santa's beard…\n• Save it or share it on WhatsApp, Messages, Instagram or anywhere.\n\nFESTIVE ANIMATIONS\n• Midnight Countdown: 3·2·1, fireworks, confetti cannons and the new year in gold.\n• Party Photo Booth: three flashes, three poses, printed on a photo strip.\n• Lantern Night: red doors swing open onto lanterns, firecrackers and lucky coins.\n• Red Envelope Surprise: a lucky red envelope bursts open with your card inside.\n• Movie Magic, Santa's Sleigh Ride, Snow Globe, a 3-beat mini movie and more.\n\nMORE MAGIC\n• Over 30 photo-quality scenes, made for each festival.\n• Festive music: Auld Lang Syne, lion-dance drums, Happy Birthday, Jingle Bells and more, mixed with your voice.\n• Cartoon and anime looks on your phone, or an AI 3D-movie-star portrait (optional, powered by Google Gemini, free with a daily limit).\n• Picture, looping animated GIF or video, in portrait, story or square size.\n\nPRIVATE BY DESIGN\nNo account, no ads, no tracking. Your photos, videos and voice are processed on your phone. A photo is sent to the AI only when you choose an AI effect and agree.",
  "keywords": "ecard,new year,lunar new year,birthday,christmas,photo booth,selfie,video,festival,holiday,wishes",
- "copyright": "2026 {SELLER}",
+ "copyright": "2026 Zhao Jianbo",
  "contentRights": "USES_THIRD_PARTY_CONTENT",
  "reviewNotes": "Gift Creator makes greeting cards and videos from a selfie. No account or sign-in is needed.\n\nTo try it: allow the camera, tap Snap photo (or upload a photo on the Capture step), then Save / Share or Create my video. The festival chips under the title switch between festivals (the app opens on the next one by date).\n\nEverything except AI runs on the device. The optional AI buttons (\"Make me a 3D movie star\", \"Transform with AI\", AI background) ask for permission first, then send one still image (or, for a background, only the typed text) to Google Gemini on Google Cloud Vertex AI through our server, https://giftcreator.pages.dev/api. Nothing is stored. AI use is free with a daily limit (10 per person per day, 300 for the whole service).\n\nThird-party content: fonts are Google Fonts (SIL Open Font License), the MediaPipe face models are Apache 2.0, the music is synthesised in the app (traditional public-domain melodies and original tunes), and the scene images were made for the app with Google Gemini.",
  "beta": {
@@ -25,7 +25,9 @@
    "screenshots/iphone-6.9/01-newyear.png",
    "screenshots/iphone-6.9/02-lunar.png",
    "screenshots/iphone-6.9/03-booth.png",
-   "screenshots/iphone-6.9/04-festivals.png"
+   "screenshots/iphone-6.9/04-ai.png",
+   "screenshots/iphone-6.9/05-sleigh.png",
+   "screenshots/iphone-6.9/06-animations.png"
   ]
  }
 }

@@ -28,7 +28,7 @@ export const FESTIVAL_LOOKS: Record<string, Look> = {
   },
   newyear: {
     movie: 'New Year’s Eve party',
-    outfit: 'a glamorous sparkly gold sequin party outfit and a shiny gold party crown, holding a glass of sparkling cider',
+    outfit: 'a glamorous sparkly gold sequin party outfit and a shiny gold party crown, holding a glowing sparkler',
     accessory: 'a shiny gold party hat',
     costume: 'a glamorous New Year’s Eve party look: sparkling gold sequin outfit, gold tiara or bow tie, confetti and glitter around',
     backdrop: 'gold glitter bokeh and soft fireworks glow',
