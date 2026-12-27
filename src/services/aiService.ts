@@ -21,11 +21,18 @@ export const AI_PRESETS: { id: AiFacePreset; label: string; prompt: string }[] =
   { id: 'custom', label: 'Swap to my face', prompt: 'swap the face in the image with the provided target face, keep the pose and lighting' },
 ]
 
+import { api } from '../native'
+
 const env = import.meta.env
+/** Relative API paths go to the live site when running inside the iPhone app. */
+const endpoint = (v: unknown) => {
+  const u = (v as string | undefined)?.trim() || ''
+  return u.startsWith('/') ? api(u) : u
+}
 export const aiConfig = {
-  faceSwapUrl: (env.VITE_FACE_SWAP_API_URL as string | undefined)?.trim() || '',
-  imageGenUrl: (env.VITE_IMAGE_GEN_API_URL as string | undefined)?.trim() || '',
-  videoFaceSwapUrl: (env.VITE_VIDEO_FACE_SWAP_API_URL as string | undefined)?.trim() || '',
+  faceSwapUrl: endpoint(env.VITE_FACE_SWAP_API_URL),
+  imageGenUrl: endpoint(env.VITE_IMAGE_GEN_API_URL),
+  videoFaceSwapUrl: endpoint(env.VITE_VIDEO_FACE_SWAP_API_URL),
 }
 
 export const isFaceSwapConfigured = () => !!aiConfig.faceSwapUrl
@@ -59,11 +66,32 @@ async function toImageBlob(res: Response): Promise<Blob> {
   return r.blob()
 }
 
+const CONSENT_KEY = 'gc-ai-photo-consent-v1'
+
+/**
+ * Ask once before a photo leaves the device for the AI (App Store guideline 5.1.2(i): name the third party
+ * and get permission). Throws an AbortError when declined, which the callers treat as "cancelled".
+ */
+export function ensureAiConsent() {
+  try {
+    if (localStorage.getItem(CONSENT_KEY) === 'yes') return
+  } catch { /* storage blocked: ask every time */ }
+  const ok = window.confirm(
+    'AI magic uses Google Gemini.\n\nTo create your AI portrait, this photo is sent to Google Gemini (Google Cloud Vertex AI) for processing. ' +
+      'We don’t keep it: the picture comes straight back to you. Google processes it under its Cloud terms and does not use it to train its models.\n\nSend the photo?',
+  )
+  if (!ok) throw new DOMException('AI photo sharing declined', 'AbortError')
+  try {
+    localStorage.setItem(CONSENT_KEY, 'yes')
+  } catch { /* fine */ }
+}
+
 export async function transformFaceImage(
   image: Blob,
   preset: AiFacePreset,
   opts: { targetFace?: Blob | null; signal?: AbortSignal; festival?: string } = {},
 ): Promise<Blob> {
+  ensureAiConsent()
   if (!aiConfig.faceSwapUrl) throw new AiNotConfiguredError('AI face transform', 'VITE_FACE_SWAP_API_URL')
   const form = new FormData()
   form.append('image', image, 'selfie.png')
@@ -106,6 +134,7 @@ export async function videoFaceSwap(
   preset: AiFacePreset,
   opts: { targetFace?: Blob | null; signal?: AbortSignal; onProgress?: (s: VideoJobStatus) => void } = {},
 ): Promise<Blob> {
+  ensureAiConsent()
   const base = aiConfig.videoFaceSwapUrl
   if (!base) throw new AiNotConfiguredError('AI video face swap', 'VITE_VIDEO_FACE_SWAP_API_URL')
   const form = new FormData()

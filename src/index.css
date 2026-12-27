@@ -49,3 +49,11 @@ input[type="checkbox"] { accent-color: var(--color-cranberry); }
 @utility chip-off { @apply bg-white/5 hover:bg-white/15; }
 @utility label { @apply text-xs font-semibold uppercase tracking-wider text-gold-300; }
 @utility field { @apply w-full rounded-xl bg-pine-900/70 px-3 py-2.5 ring-1 ring-white/15 outline-none focus:ring-gold placeholder:text-white/40; }
+
+/* Inside the iPhone app the page runs edge to edge (src/native.ts adds .native-app): keep clear of the notch. */
+html.native-app body { padding-top: env(safe-area-inset-top); }
+html.native-app body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe-area-inset-top); z-index: 60;
+  background: var(--color-pine-900, #0e261c);
+}
+html.native-app .sticky.top-0 { top: env(safe-area-inset-top); }

@@ -26,7 +26,7 @@ export function MovieStarButton() {
       // the AI result already wears the hat and sweater
       set({ faceStyle: 'original', faceCharacter: 'none', removeBg: true })
     } catch (e) {
-      setError((e as Error).message)
+      if ((e as Error).name !== 'AbortError') setError((e as Error).message)
     } finally {
       setBusy(false)
     }

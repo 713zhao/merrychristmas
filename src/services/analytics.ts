@@ -1,3 +1,5 @@
+import { api, isNativeApp } from '../native'
+
 // Fire-and-forget usage tracking (aggregate counts only; see functions/api/_stats.ts).
 export type TrackEvent = 'pageview' | 'ping' | 'picture' | 'video' | 'share'
 
@@ -18,8 +20,8 @@ function anonId(): string | undefined {
 export function track(event: TrackEvent) {
   try {
     const body = JSON.stringify({ event, id: anonId() })
-    if (navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) return
-    void fetch('/api/track', { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {})
+    if (!isNativeApp && navigator.sendBeacon?.('/api/track', new Blob([body], { type: 'application/json' }))) return
+    void fetch(api('/api/track'), { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {})
   } catch {
     /* never let analytics break the app */
   }
@@ -35,7 +37,7 @@ export interface Stats {
 }
 
 export async function fetchStats(): Promise<Stats> {
-  const res = await fetch('/api/stats')
+  const res = await fetch(api('/api/stats'))
   if (!res.ok) throw new Error(`Stats unavailable (${res.status})`)
   return res.json()
 }

@@ -6,11 +6,14 @@ import { usePath } from './router'
 import { track, startPresence } from './services/analytics'
 import { Landing } from './pages/Landing'
 import { StatsPage } from './pages/StatsPage'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { Snowfall } from './components/Snowfall'
 import { SITE_NAME, qrUrlFor } from './site'
 import { getState } from './store'
 import { ensureQr } from './engine/qrBadge'
+import { installNativeShare } from './native'
 
+installNativeShare()
 void ensureQr(qrUrlFor(getState().festival))
 startPresence()
 
@@ -18,6 +21,8 @@ const TITLES: Record<string, string> = {
   '/create': `Create your greeting · ${SITE_NAME}`,
   '/stats': `Live stats · ${SITE_NAME}`,
   '/about': `About · ${SITE_NAME}`,
+  '/privacy': `Privacy policy · ${SITE_NAME}`,
+  '/support': `Support · ${SITE_NAME}`,
 }
 
 function Root() {
@@ -31,7 +36,7 @@ function Root() {
   return (
     <div className="relative min-h-dvh">
       <Snowfall />
-      {path.startsWith('/stats') ? <StatsPage /> : <Landing />}
+      {path.startsWith('/stats') ? <StatsPage /> : path.startsWith('/privacy') ? <PrivacyPage section="privacy" /> : path.startsWith('/support') ? <PrivacyPage section="support" /> : <Landing />}
     </div>
   )
 }

@@ -1,0 +1,77 @@
+# Builds the Gift Creator iPhone app (ios/, Capacitor 9 with the web app bundled in) on Codemagic's Macs.
+# See native/RELEASE.md.
+#
+# The App Store Connect API key is the team integration "spellgame" (Teams > Integrations > Developer Portal),
+# shared with the other apps of the same Apple developer account.
+
+definitions:
+  scripts:
+    - &install
+      name: Install packages
+      script: npm ci
+    - &web_build
+      name: Build the web app
+      # .env.production (committed) holds the public site and API settings
+      script: npm run build
+    - &cap_sync
+      name: Copy the web app into the iOS project
+      script: npx cap sync ios
+
+workflows:
+  # Compile only (simulator, no signing): a cheap check of the native project.
+  ios-check:
+    name: Gift Creator - iOS compile check
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - *install
+      - *web_build
+      - *cap_sync
+      - name: Compile for the simulator
+        script: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+
+  # Signed build, uploaded to App Store Connect (TestFlight, and ready to submit for review).
+  ios-release:
+    name: Gift Creator - iOS release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: spellgame
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.giftcreator.app
+    scripts:
+      - *install
+      - *web_build
+      - *cap_sync
+      - name: Set the build number
+        script: |
+          cd ios/App
+          # Codemagic's own counter for this app: 1, 2, 3… (each upload needs a higher one)
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" App/Info.plist
+      - name: Apply signing profiles
+        script: xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        # Set to true once the App Store page (text, screenshots, privacy) is filled in.
+        submit_to_app_store: false

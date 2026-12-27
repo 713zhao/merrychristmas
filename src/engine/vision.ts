@@ -5,10 +5,9 @@ import type { FaceLandmarker, ImageSegmenter, NormalizedLandmark } from '@mediap
 import { useStore } from '../store'
 
 const WASM_BASE = `${import.meta.env.BASE_URL}mediapipe/wasm`
-const SEGMENTER_MODEL =
-  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'
-const FACE_MODEL =
-  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+// Bundled copies (Apache-2.0, from storage.googleapis.com/mediapipe-models) so the iPhone app works offline
+const SEGMENTER_MODEL = `${import.meta.env.BASE_URL}models/selfie_segmenter.tflite`
+const FACE_MODEL = `${import.meta.env.BASE_URL}models/face_landmarker.task`
 
 export type Landmarks = NormalizedLandmark[]
 

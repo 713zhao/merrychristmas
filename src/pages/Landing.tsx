@@ -155,7 +155,7 @@ export function Landing() {
       <footer className="relative z-10 space-y-2 border-t border-white/10 py-6 text-center text-sm text-white/60">
         <Credit />
         <p>
-          Made with ❤️ for every celebration · <Link to="/stats" className="underline hover:text-white">Live stats</Link> · Photos stay on your device unless you use AI effects
+          Made with ❤️ for every celebration · <Link to="/stats" className="underline hover:text-white">Live stats</Link> · <Link to="/privacy" className="underline hover:text-white">Privacy</Link> · <Link to="/support" className="underline hover:text-white">Support</Link> · Photos stay on your device unless you use AI effects
         </p>
       </footer>
     </div>

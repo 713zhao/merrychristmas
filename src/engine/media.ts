@@ -1,3 +1,4 @@
+import { isNativeApp, nativeShare } from '../native'
 // Media element helpers: loading, hidden hosting, duration fixes, MIME picking,
 // and friendly permission errors.
 
@@ -171,6 +172,11 @@ export function bgImage(url: string): HTMLImageElement {
 }
 
 export function downloadBlob(blob: Blob, filename: string) {
+  if (isNativeApp) {
+    // app web views ignore <a download>: open the share sheet (Save Image / Save to Files…)
+    void nativeShare({ files: [new File([blob], filename, { type: blob.type })], title: filename }).catch(() => {})
+    return
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
