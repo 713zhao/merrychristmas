@@ -3,6 +3,7 @@
 // plus face landmarks for the AR accessories.
 
 import type { FaceStyle } from '../types'
+import { applyArtStyle } from './artStyles'
 import { detectFaces, segmentInto, visionReady, type Landmarks } from './vision'
 
 export type SubjectSource = HTMLVideoElement | HTMLImageElement | HTMLCanvasElement
@@ -46,7 +47,6 @@ export class SubjectProcessor {
   private raw = makeCanvas()
   private out = makeCanvas()
   private mask = makeCanvas()
-  private tmp = makeCanvas()
   private faces: Landmarks[] = []
   private hasMask = false
   private lastVision = 0
@@ -100,7 +100,7 @@ export class SubjectProcessor {
     if (opts.style === 'original') {
       octx.drawImage(this.raw, 0, 0)
     } else {
-      stylise(this.raw, this.out, this.tmp, opts.style)
+      applyArtStyle(this.raw, this.out, opts.style)
     }
 
     // --- background removal
@@ -113,89 +113,4 @@ export class SubjectProcessor {
 
     return { canvas: this.out, raw: this.raw, width: w, height: h, faces: this.faces, masked }
   }
-}
-
-/**
- * Cartoon / anime look on the CPU: smooth (down/up-scale), posterise colours and
- * add ink outlines from a Sobel edge pass. Works at the subject's working size.
- */
-function stylise(raw: HTMLCanvasElement, out: HTMLCanvasElement, tmp: HTMLCanvasElement, style: FaceStyle) {
-  const w = raw.width
-  const h = raw.height
-  // smoothing by down-up sampling (fast blur that works in every browser)
-  const f = style === 'anime' ? 4 : 3
-  tmp.width = Math.max(1, Math.round(w / f))
-  tmp.height = Math.max(1, Math.round(h / f))
-  const tctx = tmp.getContext('2d')!
-  tctx.imageSmoothingEnabled = true
-  tctx.drawImage(raw, 0, 0, tmp.width, tmp.height)
-  const octx = out.getContext('2d', { willReadFrequently: true })!
-  octx.globalCompositeOperation = 'copy'
-  octx.imageSmoothingEnabled = true
-  octx.drawImage(tmp, 0, 0, w, h)
-  octx.globalCompositeOperation = 'source-over'
-
-  const smooth = octx.getImageData(0, 0, w, h)
-  const sp = smooth.data
-  const src = raw.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, w, h).data
-
-  // Edges come from a lightly-smoothed luminance so skin texture and noise don't
-  // turn into ink; only real contours (face outline, eyes, mouth, clothes) do.
-  const lum = new Float32Array(w * h)
-  for (let i = 0, j = 0; i < lum.length; i++, j += 4) {
-    lum[i] = (src[j] * 0.299 + src[j + 1] * 0.587 + src[j + 2] * 0.114) * 0.5 + (sp[j] * 0.299 + sp[j + 1] * 0.587 + sp[j + 2] * 0.114) * 0.5
-  }
-
-  const anime = style === 'anime'
-  const levels = anime ? 9 : 7
-  const step = 255 / (levels - 1)
-  const sat = anime ? 1.15 : 1.35
-  const lift = anime ? 22 : 8
-  const edgeThresh = anime ? 260 : 190 // Sobel |gx|+|gy|
-  const edgeDark = anime ? 0.6 : 0.25
-  const quant = (v: number) => {
-    const c = Math.min(255, Math.max(0, v))
-    // soft posterise: blend towards the quantised level so gradients keep some shape
-    return c * 0.35 + Math.round(c / step) * step * 0.65
-  }
-
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x
-      const j = i * 4
-      let r = sp[j], g = sp[j + 1], b = sp[j + 2]
-      const grey = (r + g + b) / 3
-      r = grey + (r - grey) * sat + lift
-      g = grey + (g - grey) * sat + lift
-      b = grey + (b - grey) * sat + lift
-      if (anime) {
-        // gentle pastel: lift shadows, warm the highlights a touch
-        r = r * 0.9 + 28
-        g = g * 0.9 + 22
-        b = b * 0.9 + 24
-      }
-      r = quant(r)
-      g = quant(g)
-      b = quant(b)
-      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) {
-        const tl = lum[i - w - 1], t = lum[i - w], tr = lum[i - w + 1]
-        const l = lum[i - 1], rr = lum[i + 1]
-        const bl = lum[i + w - 1], bm = lum[i + w], br = lum[i + w + 1]
-        const gx = -tl - 2 * l - bl + tr + 2 * rr + br
-        const gy = -tl - 2 * t - tr + bl + 2 * bm + br
-        const mag = Math.abs(gx) + Math.abs(gy)
-        if (mag > edgeThresh) {
-          const k = Math.max(edgeDark, 1 - (mag - edgeThresh) / 160) // anti-aliased ink
-          r *= k
-          g *= k
-          b *= k
-        }
-      }
-      sp[j] = r
-      sp[j + 1] = g
-      sp[j + 2] = b
-      sp[j + 3] = 255
-    }
-  }
-  octx.putImageData(smooth, 0, 0)
 }

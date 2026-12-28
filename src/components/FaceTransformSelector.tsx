@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store'
-import type { FaceCharacter, FaceStyle, Subject } from '../types'
+import type { FaceCharacter, Subject } from '../types'
 import { createVideo, disposeMedia, ensureDuration } from '../engine/media'
 import {
   AI_PRESETS,
@@ -10,14 +10,11 @@ import {
   videoFaceSwap,
   type AiFacePreset,
 } from '../services/aiService'
+import { ART_STYLES } from '../engine/artStyles'
 import { DropZone, Notice, Section } from './ui'
 import { characterInfo, festivalById } from '../festivals'
 
-const STYLES: { id: FaceStyle; icon: string; label: string }[] = [
-  { id: 'original', icon: '🙂', label: 'Original' },
-  { id: 'cartoon', icon: '🎨', label: 'Cartoon' },
-  { id: 'anime', icon: '🌸', label: 'Anime' },
-]
+const STYLES = ART_STYLES
 
 
 /** Downscale to a sensible upload size (AI models work at ~1024px anyway). */
@@ -117,7 +114,7 @@ export function FaceTransformSelector() {
   return (
     <div className="space-y-4">
       <Section title="Instant style" hint="Runs on your device in real time, free, and nothing is uploaded.">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {STYLES.map((o) => (
             <button
               key={o.id}

@@ -15,7 +15,7 @@ import { FestivalBar } from './components/FestivalBar'
 const STEP_TITLES = [
   'Choose the size',
   'Scene & animation style',
-  'Capture you (and your voice)',
+  'Pick a look & capture you',
   'Transform your face',
   'Decorate & export',
 ]

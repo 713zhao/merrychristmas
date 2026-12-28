@@ -67,6 +67,7 @@ export function facePrompt(preset: string, festival: unknown): string | null {
   const f = lookOf(festival)
   const prompts: Record<string, string> = {
     pixar3d: `Re-create the person in this photo as the star of a big-budget 3D animated ${f.movie} movie: a charming stylised 3D character with big expressive eyes, soft skin shading, ${f.outfit} and a warm, joyful smile. Cinematic warm key light with a soft golden rim light. Plain, softly blurred background with ${f.backdrop} (no objects behind the person, so they can be cut out). No text. ${KEEP}`,
+    painted: `Redraw the person in this photo as a character in a hand-painted 2D animated feature film: soft hand-drawn line art, warm gouache and watercolour textures, gentle natural light, rosy cheeks and expressive eyes, ${f.outfit}. Painted, softly lit background with ${f.backdrop} (plain enough that the person can be cut out). Classic hand-drawn animation look, not 3D, no text. ${KEEP}`,
     anime: `Redraw the person in this photo as a cute anime ${f.movie} character with clean line art, pastel colours, ${f.accessory} and soft sparkles. ${KEEP}`,
     costume: `Dress the person in this photo as ${f.costume}. Festive, joyful lighting. No text. ${KEEP}`,
     santa: `Dress the person in this photo as Santa Claus: red suit with white fur trim, Santa hat and a big fluffy white beard, rosy cheeks, warm festive lighting. ${KEEP}`,

@@ -3,6 +3,7 @@ import type { AudioSource } from '../types'
 import { CameraCapture } from './CameraCapture'
 import { MovieStarButton } from './MovieStarButton'
 import { QuickShare } from './QuickShare'
+import { StylePicker } from './StylePicker'
 import { TemplatePicker } from './TemplatePicker'
 import { VoiceRecorder } from './VoiceRecorder'
 import { Chips, Section, Slider, Toggle } from './ui'
@@ -26,6 +27,7 @@ export function MediaRecorderPanel() {
 
   return (
     <div className="space-y-4">
+      <StylePicker />
       <Section
         title={mode === 'video' ? 'Your selfie video' : 'Your photo'}
         hint={mode === 'video' ? 'Record up to 30 seconds, or upload a clip. A photo works too, and it will gently bounce to your voice.' : 'Snap a selfie or upload a photo (family photos work too).'}

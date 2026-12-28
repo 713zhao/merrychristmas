@@ -8,10 +8,11 @@
 //   VITE_VIDEO_FACE_SWAP_API_URL  POST multipart: video, preset, target_face? -> { jobId }
 //                                 GET  ?id=<jobId> -> { status, progress?, url?, error? }
 
-export type AiFacePreset = 'pixar3d' | 'anime' | 'costume' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
+export type AiFacePreset = 'pixar3d' | 'painted' | 'anime' | 'costume' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'
 
 export const AI_PRESETS: { id: AiFacePreset; label: string; prompt: string }[] = [
   { id: 'pixar3d', label: '3D Movie Star', prompt: 'a 3D animated movie character portrait of the person, big expressive eyes, soft studio lighting, festive Christmas sweater, highly detailed, cute' },
+  { id: 'painted', label: 'Painted anime film', prompt: 'hand-painted 2D animated film still of the person' },
   { id: 'anime', label: 'Anime Chibi', prompt: 'cute anime chibi holiday character of the person, pastel colours, sparkles, clean line art' },
   { id: 'costume', label: 'Festival costume', prompt: 'the person in a festive costume for the occasion' },
   { id: 'santa', label: 'Santa Claus', prompt: 'the person as Santa Claus, red suit with white fur trim, fluffy white beard, rosy cheeks, cozy warm lighting' },

@@ -24,7 +24,7 @@ export interface Voice {
 }
 
 /** Pixel style applied to the whole subject. */
-export type FaceStyle = 'original' | 'cartoon' | 'anime'
+export type FaceStyle = 'original' | 'cartoon' | 'anime' | 'watercolor' | 'sketch' | 'comic' | 'popart'
 /** AR character accessories placed on detected faces. */
 export type FaceCharacter =
   | 'none' | 'santa' | 'mrsclaus' | 'elf' | 'reindeer' | 'custom'

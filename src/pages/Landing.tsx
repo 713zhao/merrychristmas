@@ -13,7 +13,8 @@ import { Credit } from '../components/Credit'
 
 const FEATURES = [
   { icon: '📅', title: 'Every festival, all year', text: 'New Year, Lunar New Year, Valentine’s, Easter, Mother’s & Father’s Day, Mid-Autumn, Halloween, Diwali, Thanksgiving, Christmas and birthdays. The studio opens on the next one automatically.' },
-  { icon: '🥳', title: 'Props, cartoons & AI magic', text: 'Party hats, New Year glasses, lucky caps, bunny ears, Santa beards… live on your face, plus cartoon and anime filters and AI portraits powered by Google Gemini.' },
+  { icon: '🎨', title: 'Become a work of art', text: 'One tap turns you into a storybook drawing, watercolour, pencil sketch, comic or pop-art print, live on camera and right on your phone. Or let AI repaint you as a hand-drawn animated film character.' },
+  { icon: '🥳', title: 'Props on your face', text: 'Party hats, New Year glasses, lucky caps, bunny ears, Santa beards… they follow your face live, even with several people in the photo.' },
   { icon: '🎆', title: 'Festival animations', text: 'A midnight countdown with fireworks, a party photo booth, red doors opening onto lantern night, a lucky red envelope, Santa’s sleigh ride and more.' },
   { icon: '🎞️', title: 'Movie scenes & Movie Magic', text: 'Over 30 cinematic sets, from a rooftop countdown to a lantern street, with opening titles and a shimmering gold title. Or become a 3D movie star with AI.' },
   { icon: '🎬', title: 'Video greetings with your voice', text: 'Record a message. We add confetti, lucky coins or snow, festive lights and music (Auld Lang Syne, lion-dance drums, Jingle Bells…).' },
@@ -22,7 +23,7 @@ const FEATURES = [
 
 const STEPS = [
   { n: 1, title: 'Pick a festival', text: 'We pick the next festival for you. Change it with one tap, and choose a scene and animation.' },
-  { n: 2, title: 'Snap & transform', text: 'Take a selfie or video, then add props, a cartoon look or an AI 3D-star portrait.' },
+  { n: 2, title: 'Snap & transform', text: 'Pick an art style, take a selfie or video, then add props or an AI portrait.' },
   { n: 3, title: 'Share the joy', text: 'Add your message, download, and send it on WhatsApp or anywhere.' },
 ]
 
