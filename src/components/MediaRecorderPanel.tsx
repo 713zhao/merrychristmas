@@ -1,6 +1,7 @@
 import { useStore } from '../store'
 import type { AudioSource } from '../types'
 import { CameraCapture } from './CameraCapture'
+import { FaceMovieCard } from './FaceMovieCard'
 import { MovieStarButton } from './MovieStarButton'
 import { QuickShare } from './QuickShare'
 import { StylePicker } from './StylePicker'
@@ -27,6 +28,7 @@ export function MediaRecorderPanel() {
 
   return (
     <div className="space-y-4">
+      {mode === 'video' && <FaceMovieCard />}
       <StylePicker />
       <Section
         title={mode === 'video' ? 'Your selfie video' : 'Your photo'}
