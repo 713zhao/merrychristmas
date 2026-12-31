@@ -36,8 +36,12 @@ export function PreviewCanvas() {
     const proc = procRef.current
     const t0 = performance.now()
     let raf = 0
-    const loop = () => {
+    let last = 0
+    const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
+      // ~30 fps is plenty for the preview and halves the work (phones stay cool)
+      if (now - last < 30) return
+      last = now
       const s = getState()
       const c = canvasRef.current
       if (!c || s.exporting) return

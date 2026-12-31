@@ -29,7 +29,7 @@ export function ensureQr(url: string): Promise<void> {
  */
 export function drawQrBadge(ctx: Ctx, W: number, H: number, opts: { textAtTop: boolean; framed: boolean; lights: boolean }) {
   if (!qr) return
-  const u = W / 1080
+  const u = Math.min(W, H) / 1080
   const size = Math.round(Math.min(W, H) * 0.15)
   const pad = 12 * u
   const caption = 30 * u

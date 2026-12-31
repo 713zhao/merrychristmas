@@ -49,6 +49,7 @@ export function StylePicker() {
     let raf = 0
     const draw = () => {
       raf = requestAnimationFrame(draw)
+      if (getState().exporting) return
       const cur = currentSource()
       if (!cur) return
       const now = performance.now()

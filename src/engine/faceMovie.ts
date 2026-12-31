@@ -5,10 +5,9 @@
 // follows the head turn and expression, is colour-matched to the scene's light
 // and fades out at the edges. Nothing is uploaded and nothing costs per video.
 
-import { ensureVision, detectFaces, type Landmarks } from './vision'
-import { audioContext, startMix } from './audioMix'
+import { ensureVision, detectFaces, warmUpFaces, type Landmarks } from './vision'
 import { drawQrBadge, ensureQr } from './qrBadge'
-import { createVideo, extForMime, pickMime } from './media'
+import { createVideo } from './media'
 import type { MusicId } from './music'
 
 export interface MovieTemplate {
@@ -22,6 +21,15 @@ export interface MovieTemplate {
   /** greeting shown over the final shot */
   title1: string
   title2: string
+  /** where the greeting sits, so it stays off the face: centre x as a share of the width (default 0.5) and the share of the width it may use */
+  greetX?: number
+  greetW?: number
+  /** 'left': the greeting starts at greetX (a share of the width) instead of being centred on it */
+  greetAlign?: 'center' | 'left'
+  /** seconds into the clip when the greeting appears (default: near the end) */
+  greetAt?: number
+  /** an extra line along the bottom of the picture */
+  title3?: string
 }
 
 const BASE = import.meta.env.BASE_URL
@@ -37,10 +45,57 @@ export const MOVIES: MovieTemplate[] = [
     title1: 'Happy New Year!',
     title2: 'Hello 2027 ✨',
   },
+  {
+    id: 'gear-2027',
+    title: 'Forge 2027',
+    blurb: 'Heave the giant iron 6 off the factory gears and lock in 2027.',
+    video: `${BASE}movies/gear-2027.mp4`,
+    poster: `${BASE}movies/gear-2027.jpg`,
+    track: `${BASE}movies/gear-2027.json`,
+    music: 'celebration',
+    title1: 'Happy New Year!',
+    title2: '2027, built to last 💪',
+    greetX: 0.3,
+    greetW: 0.52,
+  },
+  {
+    id: 'crystal-2027',
+    title: 'Crystal 2027 on Mars',
+    blurb: 'Guide glowing ribbons to turn the crystal 6 into a radiant 7, with helper robots on Mars.',
+    video: `${BASE}movies/crystal-2027.mp4`,
+    poster: `${BASE}movies/crystal-2027.jpg`,
+    track: `${BASE}movies/crystal-2027.json`,
+    music: 'celebration',
+    title1: 'HAPPY NEW YEAR 2027',
+    title2: 'Wishing You Joy, Wonder & New Horizons!',
+    title3: 'May the future shine bright',
+    greetX: 0.04,
+    greetW: 0.5,
+    greetAlign: 'left',
+    greetAt: 1.2,
+  },
+  {
+    id: 'mars-2027',
+    title: 'Mission 2027 on Mars',
+    blurb: 'Command the robots to swap the crystal 6 for a 7 on Mars, then lift your visor to reveal it is you.',
+    video: `${BASE}movies/mars-2027.mp4`,
+    poster: `${BASE}movies/mars-2027.jpg`,
+    track: `${BASE}movies/mars-2027.json`,
+    music: 'celebration',
+    title1: 'HAPPY NEW YEAR 2027',
+    title2: 'Wishing You Joy, Wonder & New Horizons!',
+    title3: 'May the future shine bright',
+    greetX: 0.04,
+    greetW: 0.5,
+    greetAlign: 'left',
+    greetAt: 0.8,
+  },
 ]
 
 interface TrackFrame {
   rgb: [number, number, number]
+  /** spread (standard deviation) of the skin colour per channel */
+  sd: [number, number, number]
   /** x*10, y*10 (template pixels), z*1000 for each landmark */
   p: number[]
 }
@@ -71,10 +126,14 @@ function loadTrack(url: string): Promise<Track> {
 
 /** Outline of the face (MediaPipe face-oval indices): fully transparent, so the edge blends. */
 const FACE_OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
-/** Inner lip contour: the mouth opening shows the template's own mouth (teeth, smile). */
-const INNER_LIPS = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191]
+/**
+ * Upper/lower inner-lip pairs. When the selfie's mouth is closed but the
+ * actor's is open, each pair is pulled together so the actor's mouth closes
+ * too and the selfie's own closed lips fit (instead of showing his teeth).
+ */
+const LIP_PAIRS: [number, number][] = [[191, 95], [80, 88], [81, 178], [82, 87], [13, 14], [312, 317], [311, 402], [310, 318], [415, 324]]
 /** Skin sample points (cheeks, forehead): the same ones the template track was measured at. */
-const SKIN = [50, 280, 151, 9, 205, 425, 117, 346]
+const SKIN = [50, 280, 151, 9, 205, 425, 117, 346, 101, 330, 108, 337, 199, 6]
 
 export interface UserFace {
   /** the photo, at most 1024 px */
@@ -83,6 +142,8 @@ export interface UserFace {
   uv: Float32Array
   tris: Uint16Array
   rgb: [number, number, number]
+  sd: [number, number, number]
+  mouthOpen: boolean
 }
 
 function toCanvas(src: HTMLImageElement | HTMLCanvasElement, max: number): HTMLCanvasElement {
@@ -119,7 +180,7 @@ function findFace(c: HTMLCanvasElement): Landmarks | null {
 }
 
 /** Delaunay triangulation (Bowyer-Watson); fine for a few hundred points, done once per photo. */
-function delaunay(pts: Float32Array, n: number): number[] {
+export function delaunay(pts: Float32Array, n: number): number[] {
   const xs: number[] = [], ys: number[] = []
   for (let i = 0; i < n; i++) {
     xs.push(pts[i * 2])
@@ -161,8 +222,7 @@ function delaunay(pts: Float32Array, n: number): number[] {
 
 /** Finds the face in a photo and builds its textured mesh. Null if there is no clear face. */
 export async function prepareFace(src: HTMLImageElement | HTMLCanvasElement): Promise<UserFace | null> {
-  warmUpFaces()
-  await warming
+  await warmUpFaces()
   if (!(await ensureVision())) throw new Error('Face tracking could not start on this device.')
   const tex = toCanvas(src, 1024)
   const lm = findFace(tex)
@@ -174,7 +234,6 @@ export async function prepareFace(src: HTMLImageElement | HTMLCanvasElement): Pr
     uv[i * 2 + 1] = lm[i].y
   }
   const oval = new Set(FACE_OVAL)
-  const lips = new Set(INNER_LIPS)
   const px = new Float32Array(n * 2)
   for (let i = 0; i < n; i++) {
     px[i * 2] = uv[i * 2] * tex.width
@@ -184,23 +243,30 @@ export async function prepareFace(src: HTMLImageElement | HTMLCanvasElement): Pr
   const tris: number[] = []
   for (let i = 0; i < all.length; i += 3) {
     const a = all[i], b = all[i + 1], c = all[i + 2]
-    if (lips.has(a) && lips.has(b) && lips.has(c)) continue // mouth opening
     if (oval.has(a) && oval.has(b) && oval.has(c)) continue // outside the outline
     tris.push(a, b, c)
   }
-  // average skin colour at the same points the template was measured at
+  // skin colour statistics at the same points (and relative patch size) as the template
   const ctx = tex.getContext('2d', { willReadFrequently: true })!
-  let r = 0, g = 0, b = 0, k = 0
+  const fh = Math.hypot((lm[10].x - lm[152].x) * tex.width, (lm[10].y - lm[152].y) * tex.height)
+  const rad = Math.max(2, Math.round(fh / 40))
+  const sum = [0, 0, 0], sq = [0, 0, 0]
+  let k = 0
   for (const i of SKIN) {
-    const d = ctx.getImageData(Math.round(lm[i].x * tex.width) - 2, Math.round(lm[i].y * tex.height) - 2, 5, 5).data
+    const d = ctx.getImageData(Math.round(lm[i].x * tex.width) - rad, Math.round(lm[i].y * tex.height) - rad, rad * 2 + 1, rad * 2 + 1).data
     for (let j = 0; j < d.length; j += 4) {
-      r += d[j]
-      g += d[j + 1]
-      b += d[j + 2]
+      for (let c = 0; c < 3; c++) {
+        sum[c] += d[j + c]
+        sq[c] += d[j + c] * d[j + c]
+      }
       k++
     }
   }
-  return { tex, uv, tris: new Uint16Array(tris), rgb: [r / k, g / k, b / k] }
+  const mean = sum.map((v) => v / k) as [number, number, number]
+  const sd = sq.map((v, c) => Math.sqrt(Math.max(1, v / k - mean[c] * mean[c]))) as [number, number, number]
+  // is the mouth open in the photo? (gap between the lips relative to the face height)
+  const gap = Math.hypot((lm[13].x - lm[14].x) * tex.width, (lm[13].y - lm[14].y) * tex.height) / fh
+  return { tex, uv, tris: new Uint16Array(tris), rgb: mean, sd, mouthOpen: gap > 0.035 }
 }
 
 // ------------------------------------------------------------------ WebGL face renderer
@@ -214,10 +280,11 @@ void main() {
 }`
 const FS = `
 precision mediump float;
-uniform sampler2D uTex; uniform vec3 uGain; uniform float uFade;
+uniform sampler2D uTex; uniform vec3 uMuU; uniform vec3 uMuT; uniform vec3 uScale; uniform float uFade;
 varying vec2 vUv; varying float vA;
 void main() {
-  vec3 c = texture2D(uTex, vUv).rgb * uGain;
+  // colour transfer: the selfie's skin tone and contrast become the scene's
+  vec3 c = clamp((texture2D(uTex, vUv).rgb - uMuU) * uScale + uMuT, 0.0, 1.0);
   float a = vA * uFade;
   gl_FragColor = vec4(c * a, a);
 }`
@@ -231,6 +298,7 @@ class FaceRenderer {
   private n = 0
   private count = 0
   private face: UserFace | null = null
+  private u: { muU: WebGLUniformLocation | null; muT: WebGLUniformLocation | null; scale: WebGLUniformLocation | null; fade: WebGLUniformLocation | null; size: WebGLUniformLocation | null; pos: number }
 
   constructor(w: number, h: number) {
     this.canvas.width = w
@@ -250,6 +318,8 @@ class FaceRenderer {
     gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS))
     gl.linkProgram(p)
     this.prog = p
+    const U = (n: string) => gl.getUniformLocation(p, n)
+    this.u = { muU: U('uMuU'), muT: U('uMuT'), scale: U('uScale'), fade: U('uFade'), size: U('uSize'), pos: gl.getAttribLocation(p, 'aPos') }
     this.pos = gl.createBuffer()!
     this.posData = new Float32Array(0)
   }
@@ -299,20 +369,29 @@ class FaceRenderer {
       d[i * 3 + 1] = (f.p[i * 3 + 1] / 10) * sy
       d[i * 3 + 2] = f.p[i * 3 + 2] / 1000 // MediaPipe depth: smaller = nearer
     }
+    if (!face.mouthOpen) {
+      // close the actor's mouth to fit a closed-mouth selfie
+      for (const [a, b] of LIP_PAIRS) {
+        for (const o of [0, 1]) {
+          const m = (d[a * 3 + o] + d[b * 3 + o]) / 2
+          d[a * 3 + o] = m
+          d[b * 3 + o] = m
+        }
+      }
+    }
     gl.useProgram(this.prog)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.pos)
     gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW)
-    const loc = gl.getAttribLocation(this.prog, 'aPos')
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0)
-    gl.uniform2f(gl.getUniformLocation(this.prog, 'uSize'), this.canvas.width, this.canvas.height)
-    // match the selfie's skin to the scene's light on the actor's face (85%)
-    const gain = [0, 1, 2].map((c) => {
-      const g = Math.min(1.8, Math.max(0.55, f.rgb[c] / Math.max(8, face.rgb[c])))
-      return 1 + (g - 1) * 0.85
-    })
-    gl.uniform3f(gl.getUniformLocation(this.prog, 'uGain'), gain[0], gain[1], gain[2])
-    gl.uniform1f(gl.getUniformLocation(this.prog, 'uFade'), fade)
+    gl.enableVertexAttribArray(this.u.pos)
+    gl.vertexAttribPointer(this.u.pos, 3, gl.FLOAT, false, 0, 0)
+    gl.uniform2f(this.u.size, this.canvas.width, this.canvas.height)
+    // match the selfie's skin tone and contrast to the light on the actor's face
+    const u = this.u
+    gl.uniform3f(u.muU, face.rgb[0] / 255, face.rgb[1] / 255, face.rgb[2] / 255)
+    gl.uniform3f(u.muT, f.rgb[0] / 255, f.rgb[1] / 255, f.rgb[2] / 255)
+    const sc = [0, 1, 2].map((c) => Math.min(1.5, Math.max(0.6, (f.sd?.[c] ?? face.sd[c]) / face.sd[c])))
+    gl.uniform3f(u.scale, sc[0], sc[1], sc[2])
+    gl.uniform1f(u.fade, fade)
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     gl.enable(gl.BLEND)
@@ -337,36 +416,17 @@ export function primeMovie(tpl: MovieTemplate): HTMLVideoElement {
     videos.set(tpl.id, v)
     v.load()
   }
-  if (v.readyState < 2) {
-    const el = v
-    void el
-      .play()
-      .then(() => {
-        el.pause()
-        el.currentTime = 0
-      })
-      .catch(() => {})
+  if (v.readyState < 2 && v.paused) {
+    // play+pause inside the tap unlocks the element on iOS; load() keeps it downloading
+    const pr = v.play()
+    v.pause()
+    pr?.catch(() => {})
   }
   void loadTrack(tpl.track).catch(() => {})
   warmUpFaces()
   return v
 }
 
-let warming: Promise<void> | null = null
-/** Loads the face model and runs it once (its first run is the slow one), in the background. */
-function warmUpFaces() {
-  warming ??= ensureVision()
-    .then((t) => {
-      if (!t) return
-      const c = document.createElement('canvas')
-      c.width = c.height = 64
-      c.getContext('2d')!.fillRect(0, 0, 64, 64)
-      detectFaces(c, true)
-    })
-    .catch(() => {
-      warming = null
-    })
-}
 
 export class MovieLoadError extends Error {}
 
@@ -472,32 +532,112 @@ export class FaceMovie {
     drawQrBadge(ctx, W, H, { textAtTop: true, framed: false, lights: false })
   }
 
-  private drawGreeting(t: number, clipEnd: number) {
-    const a = Math.max(0, Math.min(1, (t - (clipEnd - 2.4)) / 0.8))
-    if (a <= 0) return
-    const { ctx } = this
-    const W = this.canvas.width
-    const u = W / 720
-    ctx.save()
-    ctx.globalAlpha = a
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const y = 150 * u - (1 - a) * 20 * u
-    ctx.font = `bold ${78 * u}px ${this.font}`
+  private greeting: HTMLCanvasElement | null = null
+  private footer: HTMLCanvasElement | null = null
+
+  private textStyle(ctx: CanvasRenderingContext2D, u: number) {
+    ctx.shadowColor = 'rgba(30,10,0,0.6)'
+    ctx.shadowBlur = 18 * u
+    ctx.shadowOffsetY = 4 * u
+  }
+
+  private gold(ctx: CanvasRenderingContext2D, y: number, u: number) {
     const g = ctx.createLinearGradient(0, y - 40 * u, 0, y + 40 * u)
     g.addColorStop(0, '#fff6c8')
     g.addColorStop(0.5, '#f5c542')
     g.addColorStop(1, '#b8860b')
-    ctx.shadowColor = 'rgba(60,30,0,0.55)'
-    ctx.shadowBlur = 18 * u
-    ctx.shadowOffsetY = 4 * u
-    ctx.fillStyle = g
-    ctx.fillText(this.tpl.title1, W / 2, y, W * 0.92)
-    ctx.font = `italic ${40 * u}px ${this.font}`
-    ctx.fillStyle = '#fffaf0'
-    ctx.fillText(this.tpl.title2, W / 2, y + 78 * u, W * 0.9)
-    ctx.restore()
+    return g
   }
+
+  /** The greeting is drawn once (its glow is costly) and then faded in as an image. */
+  private greetingImage(): HTMLCanvasElement {
+    if (this.greeting) return this.greeting
+    const W = this.canvas.width
+    const u = Math.min(W, this.canvas.height) / 720
+    const left = this.tpl.greetAlign === 'left'
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = Math.round(300 * u)
+    const ctx = c.getContext('2d')!
+    ctx.textAlign = left ? 'left' : 'center'
+    ctx.textBaseline = 'middle'
+    const gx = W * (this.tpl.greetX ?? 0.5), gw = W * (this.tpl.greetW ?? 0.92)
+    // a long title gets a smaller size rather than squashed letters
+    let size = 78 * u
+    ctx.font = `bold ${size}px ${this.font}`
+    while (ctx.measureText(this.tpl.title1).width > gw && size > 30 * u) {
+      size -= 2 * u
+      ctx.font = `bold ${size}px ${this.font}`
+    }
+    const y = (left ? 90 : 150) * u
+    this.textStyle(ctx, u)
+    ctx.fillStyle = this.gold(ctx, y, u)
+    ctx.fillText(this.tpl.title1, gx, y, gw)
+    let s2 = 40 * u
+    ctx.font = `italic ${s2}px ${this.font}`
+    while (ctx.measureText(this.tpl.title2).width > gw && s2 > 20 * u) {
+      s2 -= 1 * u
+      ctx.font = `italic ${s2}px ${this.font}`
+    }
+    ctx.fillStyle = '#fffaf0'
+    ctx.fillText(this.tpl.title2, gx, y + size * 0.55 + s2 * 0.9, gw)
+    this.greeting = c
+    return c
+  }
+
+  private footerImage(text: string): HTMLCanvasElement {
+    if (this.footer) return this.footer
+    const W = this.canvas.width
+    const u = Math.min(W, this.canvas.height) / 720
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = Math.round(110 * u)
+    const ctx = c.getContext('2d')!
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `italic bold ${44 * u}px ${this.font}`
+    this.textStyle(ctx, u)
+    ctx.fillStyle = this.gold(ctx, 55 * u, u)
+    // centred in the space left of the QR badge
+    ctx.fillText(text, W * 0.43, 55 * u, W * 0.7)
+    this.footer = c
+    return c
+  }
+
+  private drawGreeting(t: number, clipEnd: number) {
+    const at = this.tpl.greetAt ?? clipEnd - 2.4
+    const { ctx } = this
+    const H = this.canvas.height
+    const u = Math.min(this.canvas.width, H) / 720
+    const ease = (x: number) => {
+      const k = Math.max(0, Math.min(1, x))
+      return k * k * (3 - 2 * k)
+    }
+    const a = ease((t - at) / 0.9)
+    if (a > 0) {
+      ctx.save()
+      ctx.globalAlpha = a
+      // left-aligned text slides in from the side, centred text rises
+      if (this.tpl.greetAlign === 'left') ctx.drawImage(this.greetingImage(), -(1 - a) * 40 * u, 0)
+      else ctx.drawImage(this.greetingImage(), 0, -(1 - a) * 20 * u)
+      ctx.restore()
+    }
+    if (this.tpl.title3) {
+      const b = ease((t - at - 1.4) / 1.0)
+      if (b > 0) {
+        const img = this.footerImage(this.tpl.title3)
+        ctx.save()
+        ctx.globalAlpha = b
+        ctx.drawImage(img, 0, H - img.height - 14 * u + (1 - b) * 16 * u)
+        ctx.restore()
+      }
+    }
+  }
+}
+
+/** Frame number to draw at: the clip's 24 fps while it plays, ~25 fps while the last shot is held. */
+export function drawKey(movie: FaceMovie, t: number): number {
+  return t < movie.clipEnd ? Math.floor(movie.video.currentTime * 24) : 100000 + Math.floor((t - movie.clipEnd) * 25)
 }
 
 // ------------------------------------------------------------------ export
@@ -508,63 +648,4 @@ export function movieTime(movie: FaceMovie, getEnded: () => number, setEnded: (v
   if (!v.ended) return Math.min(v.currentTime, movie.clipEnd - 0.001)
   if (!getEnded()) setEnded(performance.now())
   return movie.clipEnd + (performance.now() - getEnded()) / 1000
-}
-
-export interface MovieExport {
-  blob: Blob
-  ext: string
-}
-
-/** Records the movie in real time (about 10 s) with festive music. */
-export async function recordFaceMovie(movie: FaceMovie, onProgress: (p: number) => void, signal?: AbortSignal): Promise<MovieExport> {
-  const mime = pickMime('video')
-  if (!mime || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
-    throw new Error('Video recording is not supported in this browser.')
-  }
-  const ac = audioContext()
-  const dest = ac.createMediaStreamDestination()
-  const cleanups: (() => void)[] = []
-  try {
-    const mix = await startMix({ voiceEl: null, voiceVolume: 0, bgm: { enabled: true, volume: 0.6, music: movie.tpl.music }, destination: dest, seconds: movie.duration })
-    cleanups.push(() => mix.stop())
-    const vStream = movie.canvas.captureStream(30)
-    const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()])
-    cleanups.push(() => stream.getTracks().forEach((t) => t.stop()))
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 128_000 })
-    const chunks: Blob[] = []
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
-    const stopped = new Promise<void>((r) => (rec.onstop = () => r()))
-    const v = movie.video
-    v.loop = false
-    v.currentTime = 0
-    await new Promise<void>((r) => (v.readyState >= 2 && v.currentTime === 0 ? r() : v.addEventListener('seeked', () => r(), { once: true })))
-    movie.draw(0, 0)
-    rec.start(250)
-    await v.play()
-    let endedAt = 0
-    await new Promise<void>((resolve, reject) => {
-      const tick = () => {
-        if (signal?.aborted) return reject(new DOMException('Export cancelled', 'AbortError'))
-        const t = movieTime(movie, () => endedAt, (v) => (endedAt = v))
-        movie.draw(t, movie.video.currentTime)
-        onProgress(Math.min(1, t / movie.duration))
-        if (t >= movie.duration) return resolve()
-        requestAnimationFrame(tick)
-      }
-      requestAnimationFrame(tick)
-    }).finally(() => {
-      if (rec.state !== 'inactive') rec.stop()
-    })
-    await stopped
-    const type = mime.split(';')[0]
-    return { blob: new Blob(chunks, { type }), ext: extForMime(type) }
-  } finally {
-    cleanups.reverse().forEach((fn) => {
-      try {
-        fn()
-      } catch {
-        /* ignore */
-      }
-    })
-  }
 }

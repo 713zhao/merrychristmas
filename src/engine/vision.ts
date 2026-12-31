@@ -137,3 +137,25 @@ export function detectFaces(source: HTMLCanvasElement | HTMLImageElement, isStat
     return []
   }
 }
+
+let warming: Promise<void> | null = null
+/**
+ * Loads the face model and runs it once in the background (its first run is
+ * the slow one). Call it early, e.g. when a screen that needs faces opens.
+ */
+export function warmUpFaces(): Promise<void> {
+  warming ??= ensureVision()
+    .then((t) => {
+      if (!t) return
+      const c = document.createElement('canvas')
+      c.width = c.height = 64
+      c.getContext('2d')!.fillRect(0, 0, 64, 64)
+      detectFaces(c, true)
+      // the person cut-out's first run is slow too
+      segmentInto(c, document.createElement('canvas'))
+    })
+    .catch(() => {
+      warming = null
+    })
+  return warming
+}
