@@ -7,7 +7,7 @@ import type { FaceStyle } from '../types'
 import { useAiLook } from './useAiLook'
 import { Notice } from './ui'
 
-const THUMB = 132
+const THUMB = 192
 
 let sample: HTMLImageElement | null = null
 function sampleImage() {
@@ -74,7 +74,7 @@ export function StylePicker() {
       for (const st of ART_STYLES) {
         const c = tiles.current.get(st.id)
         if (!c) continue
-        applyArtStyle(raw, out, st.id)
+        applyArtStyle(raw, out, st.id, cur.moving)
         c.getContext('2d')!.drawImage(out, 0, 0)
       }
       // the AI tile hints at a painted look with the storybook filter

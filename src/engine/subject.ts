@@ -53,6 +53,8 @@ export class SubjectProcessor {
   private staticKey = ''
   /** moving average of how long one vision pass takes (ms), to throttle on slow devices */
   private visionCost = 0
+  /** a still photo is only re-styled when something about it changes */
+  private outKey = ''
 
   process(src: SubjectSource, opts: ProcessOptions): ProcessedSubject | null {
     if (!sourceReady(src)) return null
@@ -94,17 +96,23 @@ export class SubjectProcessor {
       this.staticKey = ''
     }
 
+    const masked = opts.removeBg && this.hasMask
+    const outKey = opts.isStatic ? `${key}:${opts.style}:${masked}:${this.faces.length}` : ''
+    if (outKey && outKey === this.outKey) {
+      return { canvas: this.out, raw: this.raw, width: w, height: h, faces: this.faces, masked }
+    }
+    this.outKey = outKey
+
     // --- style
     const octx = this.out.getContext('2d', { willReadFrequently: true })!
     octx.globalCompositeOperation = 'copy'
     if (opts.style === 'original') {
       octx.drawImage(this.raw, 0, 0)
     } else {
-      applyArtStyle(this.raw, this.out, opts.style)
+      applyArtStyle(this.raw, this.out, opts.style, !opts.isStatic)
     }
 
     // --- background removal
-    const masked = opts.removeBg && this.hasMask
     if (masked) {
       octx.globalCompositeOperation = 'destination-in'
       octx.drawImage(this.mask, 0, 0, w, h)
