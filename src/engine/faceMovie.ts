@@ -498,13 +498,16 @@ export class FaceMovie {
     this.video.pause()
   }
 
-  /** Draws the movie at time `t` (seconds); `mediaTime` is the clip's own time while it plays. */
-  draw(t: number, mediaTime: number) {
+  /**
+   * Draws the movie at time `t` (seconds); `mediaTime` is the clip's own time while it plays.
+   * `frame` is an exact decoded clip frame (export); otherwise the playing <video> is drawn.
+   */
+  draw(t: number, mediaTime: number, frame?: CanvasImageSource) {
     const { ctx, track } = this
     const W = this.canvas.width, H = this.canvas.height
     const clipEnd = track.frames / track.fps
     if (t < clipEnd) {
-      ctx.drawImage(this.video, 0, 0, W, H)
+      ctx.drawImage(frame ?? this.video, 0, 0, W, H)
       const fi = Math.min(track.frames - 1, Math.floor(mediaTime * track.fps + 1e-3))
       const k = fi - track.first
       const f = k >= 0 ? track.track[k] : null

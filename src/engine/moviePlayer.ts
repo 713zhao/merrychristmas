@@ -5,7 +5,7 @@
 import { audioContext, startMix } from './audioMix'
 import { FaceMovie, drawKey, movieTime, prepareFace, type MovieTemplate } from './faceMovie'
 import { extForMime, pickMime } from './media'
-import type { MusicId } from './music'
+import { scheduleMusic, type MusicId } from './music'
 import { SparklePortrait, type SparkleTheme } from './sparklePortrait'
 
 export interface MoviePlayer {
@@ -23,7 +23,16 @@ export interface MoviePlayer {
   draw(t: number): void
   /** drag on the preview to look around (3D movies) */
   look?(dx: number): void
+  /** frame rate of the saved video (the clip's own rate, so no frame is doubled) */
+  readonly fps: number
+  /** exact frame-by-frame drawing for saving: draw(i) paints frame i (time i / fps) */
+  openFrames(): Promise<FrameSource>
   dispose(): void
+}
+
+export interface FrameSource {
+  draw(i: number): Promise<void>
+  close(): void
 }
 
 export class NoFaceError extends Error {
@@ -37,6 +46,7 @@ export async function templatePlayer(tpl: MovieTemplate, photo: HTMLImageElement
   const face = await prepareFace(photo)
   if (!face) throw new NoFaceError()
   const movie = await FaceMovie.create(tpl, face, { qrUrl, font })
+  void import('mediabunny') // the saver, fetched while the user watches
   const v = movie.video
   let ended = 0
   return {
@@ -68,6 +78,36 @@ export async function templatePlayer(tpl: MovieTemplate, photo: HTMLImageElement
     draw(t) {
       movie.draw(t, v.currentTime)
     },
+    fps: CLIP_FPS,
+    async openFrames() {
+      // decode the clip itself, frame by frame, instead of sampling the playing <video>
+      const mb = await import('mediabunny')
+      const data = await (await fetch(tpl.video)).blob()
+      const input = new mb.Input({ source: new mb.BlobSource(data), formats: mb.ALL_FORMATS })
+      const track = await input.getPrimaryVideoTrack()
+      if (!track) throw new Error('clip has no video')
+      const frames = new mb.CanvasSink(track, { poolSize: 2 }).canvases()
+      let cur: CanvasImageSource | null = null
+      let at = -1
+      return {
+        async draw(i) {
+          const t = i / CLIP_FPS
+          if (t < movie.clipEnd) {
+            while (at < i) {
+              const n = await frames.next()
+              if (n.done) break
+              cur = n.value.canvas
+              at++
+            }
+          }
+          movie.draw(t, t, cur ?? undefined)
+        },
+        close() {
+          void frames.return(undefined)
+          input.dispose()
+        },
+      }
+    },
     dispose() {
       movie.dispose()
     },
@@ -78,6 +118,7 @@ export async function templatePlayer(tpl: MovieTemplate, photo: HTMLImageElement
 export async function sparklePlayer(photo: HTMLImageElement | HTMLCanvasElement, theme: SparkleTheme, qrUrl: string, music: MusicId): Promise<MoviePlayer> {
   const sp = await SparklePortrait.create(photo, theme, qrUrl)
   if (!sp) throw new NoFaceError()
+  void import('mediabunny')
   return {
     canvas: sp.canvas,
     duration: sp.duration,
@@ -103,6 +144,15 @@ export async function sparklePlayer(photo: HTMLImageElement | HTMLCanvasElement,
     draw(t) {
       sp.draw(t)
     },
+    fps: 30,
+    async openFrames() {
+      return {
+        async draw(i) {
+          sp.draw(i / 30)
+        },
+        close() {},
+      }
+    },
     look(dx) {
       sp.userYaw = Math.max(-1.2, Math.min(1.2, sp.userYaw + dx * 0.008))
     },
@@ -117,8 +167,90 @@ export interface MovieExport {
   ext: string
 }
 
-/** Records a movie in real time with festive music. */
+/** The template clips are made at 24 fps. */
+const CLIP_FPS = 24
+/** Longest a frame-by-frame save may take before falling back to a real-time recording. */
+const SLOW_LIMIT_MS = 30_000
+
+/**
+ * Saves a movie with festive music. Renders it frame by frame at a constant frame rate
+ * when the browser can encode video (smooth after TikTok / RedNote re-encode it);
+ * otherwise records it in real time.
+ */
 export async function recordMovie(p: MoviePlayer, onProgress: (x: number) => void, signal?: AbortSignal): Promise<MovieExport> {
+  if (typeof VideoEncoder !== 'undefined') {
+    try {
+      return await renderMovie(p, onProgress, signal)
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e
+      console.warn('frame-by-frame export failed, recording in real time', e)
+    }
+  }
+  return recordLive(p, onProgress, signal)
+}
+
+/** Music for the whole movie, rendered offline (sample-exact, no waiting). */
+async function renderMusic(music: MusicId, seconds: number): Promise<AudioBuffer> {
+  const rate = 48000
+  const oac = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate)
+  const g = oac.createGain()
+  g.gain.value = 0.6
+  g.gain.setValueAtTime(0.6, Math.max(0, seconds - 0.6))
+  g.gain.linearRampToValueAtTime(0, seconds)
+  g.connect(oac.destination)
+  scheduleMusic(music, oac, g, 0, seconds)
+  return oac.startRendering()
+}
+
+async function renderMovie(p: MoviePlayer, onProgress: (x: number) => void, signal?: AbortSignal): Promise<MovieExport> {
+  const mb = await import('mediabunny')
+  const W = p.canvas.width, H = p.canvas.height
+  const fps = p.fps
+  // generous bitrate so the sparkles survive the sites' own re-compression
+  const bitrate = Math.round(Math.min(16e6, Math.max(8e6, (10e6 * W * H) / (1280 * 720))))
+  if (!(await mb.canEncodeVideo('avc', { width: W, height: H, bitrate, frameRate: fps }))) throw new Error('no H.264 encoder')
+  const audioCodec = await mb.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 192e3 })
+  const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() })
+  const video = new mb.CanvasSource(p.canvas, { codec: 'avc', bitrate, keyFrameInterval: 2 })
+  output.addVideoTrack(video, { frameRate: fps })
+  const audio = audioCodec ? new mb.AudioBufferSource({ codec: audioCodec, bitrate: 192e3 }) : null
+  if (audio) output.addAudioTrack(audio)
+  const music = renderMusic(p.music, p.duration).catch(() => null)
+  p.pause()
+  const frames = await p.openFrames()
+  try {
+    await output.start()
+    const n = Math.round(p.duration * fps)
+    let tWarm = 0
+    for (let i = 0; i < n; i++) {
+      if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError')
+      // a phone without a hardware encoder would take minutes: record in real time instead
+      if (i === 6) tWarm = performance.now()
+      if (i === 24 && ((performance.now() - tWarm) / 18) * n > SLOW_LIMIT_MS) throw new Error('video encoder too slow')
+      await frames.draw(i)
+      await video.add(i / fps, 1 / fps)
+      if (i % 4 === 0) {
+        onProgress((i / n) * 0.97)
+        await new Promise((r) => setTimeout(r, 0)) // let the progress bar paint
+      }
+    }
+    video.close()
+    const buf = await music
+    if (audio && buf) await audio.add(buf)
+    audio?.close()
+    await output.finalize()
+    onProgress(1)
+    return { blob: new Blob([output.target.buffer!], { type: 'video/mp4' }), ext: 'mp4' }
+  } catch (e) {
+    void output.cancel().catch(() => {})
+    throw e
+  } finally {
+    frames.close()
+  }
+}
+
+/** Records a movie in real time with festive music (browsers without WebCodecs). */
+async function recordLive(p: MoviePlayer, onProgress: (x: number) => void, signal?: AbortSignal): Promise<MovieExport> {
   const mime = pickMime('video')
   if (!mime || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
     throw new Error('Video recording is not supported in this browser.')
