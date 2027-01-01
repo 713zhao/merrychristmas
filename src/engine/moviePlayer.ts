@@ -165,6 +165,22 @@ export async function sparklePlayer(photo: HTMLImageElement | HTMLCanvasElement,
 export interface MovieExport {
   blob: Blob
   ext: string
+  /** how it was saved (shown on the test link) */
+  info: string
+}
+
+/**
+ * The frame-by-frame saver is on trial: only with ?smooth in the link (kept for the visit).
+ * Everyone else gets the real-time recording that worked before.
+ */
+export function smoothSaveOn(): boolean {
+  try {
+    const q = new URLSearchParams(location.search).get('smooth')
+    if (q != null) sessionStorage.setItem('smoothSave', q === 'force' ? 'force' : '1')
+    return !!sessionStorage.getItem('smoothSave')
+  } catch {
+    return false
+  }
 }
 
 /** The template clips are made at 24 fps. */
@@ -178,15 +194,24 @@ const SLOW_LIMIT_MS = 30_000
  * otherwise records it in real time.
  */
 export async function recordMovie(p: MoviePlayer, onProgress: (x: number) => void, signal?: AbortSignal): Promise<MovieExport> {
-  if (typeof VideoEncoder !== 'undefined') {
-    try {
-      return await renderMovie(p, onProgress, signal)
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e
-      console.warn('frame-by-frame export failed, recording in real time', e)
+  const t0 = performance.now()
+  const secs = () => ((performance.now() - t0) / 1000).toFixed(1)
+  let why = ''
+  if (smoothSaveOn()) {
+    if (typeof VideoEncoder === 'undefined') why = 'no VideoEncoder'
+    else {
+      try {
+        const r = await renderMovie(p, onProgress, signal)
+        return { ...r, info: `frame-by-frame · ${r.info} · ${secs()} s` }
+      } catch (e) {
+        if ((e as Error).name === 'AbortError') throw e
+        why = (e as Error).message
+        console.warn('frame-by-frame export failed, recording in real time', e)
+      }
     }
   }
-  return recordLive(p, onProgress, signal)
+  const r = await recordLive(p, onProgress, signal)
+  return { ...r, info: `real-time recording${why ? ` (${why})` : ''} · ${r.blob.type} · ${secs()} s` }
 }
 
 /** Music for the whole movie, rendered offline (sample-exact, no waiting). */
@@ -211,7 +236,9 @@ async function renderMovie(p: MoviePlayer, onProgress: (x: number) => void, sign
   if (!(await mb.canEncodeVideo('avc', { width: W, height: H, bitrate, frameRate: fps }))) throw new Error('no H.264 encoder')
   const audioCodec = await mb.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 192e3 })
   const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new mb.BufferTarget() })
-  const video = new mb.CanvasSource(p.canvas, { codec: 'avc', bitrate, keyFrameInterval: 2 })
+  const video = new mb.VideoSampleSource({ codec: 'avc', bitrate, keyFrameInterval: 2 })
+  const ctx2d = p.canvas.getContext('2d')
+  if (!ctx2d) throw new Error('movie canvas is not 2D')
   output.addVideoTrack(video, { frameRate: fps })
   const audio = audioCodec ? new mb.AudioBufferSource({ codec: audioCodec, bitrate: 192e3 }) : null
   if (audio) output.addAudioTrack(audio)
@@ -226,9 +253,12 @@ async function renderMovie(p: MoviePlayer, onProgress: (x: number) => void, sign
       if (signal?.aborted) throw new DOMException('Export cancelled', 'AbortError')
       // a phone without a hardware encoder would take minutes: record in real time instead
       if (i === 6) tWarm = performance.now()
-      if (i === 24 && ((performance.now() - tWarm) / 18) * n > SLOW_LIMIT_MS) throw new Error('video encoder too slow')
+      if (i === 24 && ((performance.now() - tWarm) / 18) * n > SLOW_LIMIT_MS && sessionStorage.getItem('smoothSave') !== 'force') throw new Error('video encoder too slow')
       await frames.draw(i)
-      await video.add(i / fps, 1 / fps)
+      const px = ctx2d.getImageData(0, 0, W, H).data
+      const sample = new mb.VideoSample(px, { format: 'RGBA', codedWidth: W, codedHeight: H, timestamp: i / fps, duration: 1 / fps })
+      await video.add(sample)
+      sample.close()
       if (i % 4 === 0) {
         onProgress((i / n) * 0.97)
         await new Promise((r) => setTimeout(r, 0)) // let the progress bar paint
@@ -240,7 +270,7 @@ async function renderMovie(p: MoviePlayer, onProgress: (x: number) => void, sign
     audio?.close()
     await output.finalize()
     onProgress(1)
-    return { blob: new Blob([output.target.buffer!], { type: 'video/mp4' }), ext: 'mp4' }
+    return { blob: new Blob([output.target.buffer!], { type: 'video/mp4' }), ext: 'mp4', info: `${fps} fps · ${Math.round(bitrate / 1e6)} Mbps · audio ${audioCodec ?? 'none'}${buf ? '' : ' (music failed)'}` }
   } catch (e) {
     void output.cancel().catch(() => {})
     throw e
@@ -293,7 +323,7 @@ async function recordLive(p: MoviePlayer, onProgress: (x: number) => void, signa
     })
     await stopped
     const type = mime.split(';')[0]
-    return { blob: new Blob(chunks, { type }), ext: extForMime(type) }
+    return { blob: new Blob(chunks, { type }), ext: extForMime(type), info: '' }
   } finally {
     cleanups.reverse().forEach((fn) => {
       try {

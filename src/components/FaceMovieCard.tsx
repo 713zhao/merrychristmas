@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { getState, useStore } from '../store'
 import { MOVIES, MovieLoadError, primeMovie } from '../engine/faceMovie'
 import { warmUpFaces } from '../engine/vision'
-import { recordMovie, sparklePlayer, templatePlayer, type MoviePlayer } from '../engine/moviePlayer'
+import { recordMovie, smoothSaveOn, sparklePlayer, templatePlayer, type MoviePlayer } from '../engine/moviePlayer'
 import type { SparkleTheme } from '../engine/sparklePortrait'
 import { closeCamera } from '../engine/camera'
 import { downloadBlob, loadImage, subjectElement } from '../engine/media'
@@ -118,7 +118,7 @@ export function FaceMovieCard() {
   )
 }
 
-type Phase = { kind: 'pick' } | { kind: 'working'; text: string } | { kind: 'ready' } | { kind: 'recording'; p: number } | { kind: 'done'; url: string; blob: Blob; name: string }
+type Phase = { kind: 'pick' } | { kind: 'working'; text: string } | { kind: 'ready' } | { kind: 'recording'; p: number } | { kind: 'done'; url: string; blob: Blob; name: string; info: string }
 
 function MovieStudio({ kind, onClose }: { kind: MovieKind; onClose: () => void }) {
   const subject = useStore((s) => s.subject)
@@ -257,7 +257,7 @@ function MovieStudio({ kind, onClose }: { kind: MovieKind; onClose: () => void }
     try {
       const r = await recordMovie(p, (x) => setPhase({ kind: 'recording', p: x }), abort.current.signal)
       track('video')
-      setPhase({ kind: 'done', blob: r.blob, url: URL.createObjectURL(r.blob), name: `${kind.id}-${new Date().toISOString().slice(0, 10)}.${r.ext}` })
+      setPhase({ kind: 'done', info: smoothSaveOn() ? r.info : '', blob: r.blob, url: URL.createObjectURL(r.blob), name: `${kind.id}-${new Date().toISOString().slice(0, 10)}.${r.ext}` })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message || 'Recording failed.')
       setPhase({ kind: 'ready' })
@@ -355,6 +355,7 @@ function MovieStudio({ kind, onClose }: { kind: MovieKind; onClose: () => void }
         {phase.kind === 'done' && (
           <div className="space-y-2">
             <video src={phase.url} controls playsInline autoPlay className="mx-auto max-h-[58dvh] w-auto rounded-xl" />
+            {phase.info && <p className="text-center text-xs text-white/50">Saved by {phase.info}</p>}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn-primary" onClick={() => void share(phase.blob, phase.name)}>
                 📤 Share
