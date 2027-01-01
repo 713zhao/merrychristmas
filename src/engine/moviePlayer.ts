@@ -172,17 +172,24 @@ export interface MovieExport {
 }
 
 /**
- * The frame-by-frame saver is on trial: only with ?smooth in the link (kept for the visit).
- * Everyone else gets the real-time recording that worked before.
+ * Movies are saved frame by frame (smooth after TikTok / RedNote re-encode them).
+ * ?smooth=off in the link uses the old real-time recording; any ?smooth shows how it saved.
  */
-export function smoothSaveOn(): boolean {
+function smoothFlag(): string | null {
   try {
     const q = new URLSearchParams(location.search).get('smooth')
-    if (q != null) sessionStorage.setItem('smoothSave', q === 'force' ? 'force' : '1')
-    return !!sessionStorage.getItem('smoothSave')
+    if (q != null) sessionStorage.setItem('smoothSave', q)
+    return sessionStorage.getItem('smoothSave')
   } catch {
-    return false
+    return null
   }
+}
+export function smoothSaveOn(): boolean {
+  return smoothFlag() !== 'off'
+}
+/** the "Saved by …" line, for testing */
+export function saveInfoOn(): boolean {
+  return smoothFlag() != null
 }
 
 /** The template clips are made at 24 fps. */

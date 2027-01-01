@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { getState, useStore } from '../store'
 import { MOVIES, MovieLoadError, primeMovie } from '../engine/faceMovie'
 import { warmUpFaces } from '../engine/vision'
-import { recordMovie, smoothSaveOn, sparklePlayer, templatePlayer, type MoviePlayer } from '../engine/moviePlayer'
+import { recordMovie, saveInfoOn, sparklePlayer, templatePlayer, type MoviePlayer } from '../engine/moviePlayer'
 import type { SparkleTheme } from '../engine/sparklePortrait'
 import { closeCamera } from '../engine/camera'
 import { downloadBlob, loadImage, subjectElement } from '../engine/media'
@@ -257,7 +257,7 @@ function MovieStudio({ kind, onClose }: { kind: MovieKind; onClose: () => void }
     try {
       const r = await recordMovie(p, (x) => setPhase({ kind: 'recording', p: x }), abort.current.signal)
       track('video')
-      setPhase({ kind: 'done', info: smoothSaveOn() ? r.info : '', blob: r.blob, url: URL.createObjectURL(r.blob), name: `${kind.id}-${new Date().toISOString().slice(0, 10)}.${r.ext}` })
+      setPhase({ kind: 'done', info: saveInfoOn() ? r.info : '', blob: r.blob, url: URL.createObjectURL(r.blob), name: `${kind.id}-${new Date().toISOString().slice(0, 10)}.${r.ext}` })
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message || 'Recording failed.')
       setPhase({ kind: 'ready' })

@@ -48,10 +48,8 @@ export function CameraCapture() {
     }
   }
 
-  // open the camera straight away when there is no photo yet
-  useEffect(() => {
-    if (!useStore.getState().subject) void startCamera()
-  }, [])
+  // the camera is opened with a tap, not on page load (it is the costliest thing
+  // the app does, and keeps phones hot while it runs)
 
   // save battery: the camera goes off after a minute without a touch, and while the
   // app is in the background (one tap brings it back)
