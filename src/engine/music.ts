@@ -1,10 +1,11 @@
 // Festival background music, synthesised live with WebAudio (no audio files,
 // no licences): public-domain tunes (Jingle Bells, Auld Lang Syne, Happy Birthday)
-// and a few original melodies written for this app.
+// and a few original melodies written for this app. The "magical" scores are
+// recorded tracks made for this app with Google's Lyria music model (public/music).
 
 import { scheduleJingle } from './jingle'
 
-export type MusicId = 'jingle' | 'auld' | 'cny' | 'celebration' | 'musicbox' | 'birthday' | 'spooky'
+export type MusicId = 'jingle' | 'auld' | 'cny' | 'celebration' | 'musicbox' | 'birthday' | 'spooky' | 'magic' | 'space' | 'sparkle'
 
 export const MUSIC_LABEL: Record<MusicId, string> = {
   jingle: '🔔 Jingle Bells',
@@ -14,6 +15,57 @@ export const MUSIC_LABEL: Record<MusicId, string> = {
   musicbox: '🎶 Music box',
   birthday: '🎂 Happy Birthday',
   spooky: '👻 Spooky tune',
+  magic: '✨ Magical wonder',
+  space: '🌌 Starlight wonder',
+  sparkle: '🎆 Sparkling celebration',
+}
+
+// ------------------------------------------------------------- recorded scores
+
+const FILES: Partial<Record<MusicId, string>> = {
+  magic: `${import.meta.env.BASE_URL}music/magic.m4a`,
+  space: `${import.meta.env.BASE_URL}music/space.m4a`,
+  sparkle: `${import.meta.env.BASE_URL}music/sparkle.m4a`,
+}
+const scores = new Map<MusicId, Promise<AudioBuffer | null>>()
+let decoder: BaseAudioContext | null = null
+
+/** Fetches and decodes a recorded score (no-op for synthesised tunes). Call before scheduleMusic. */
+export function loadMusic(id: MusicId): Promise<AudioBuffer | null> {
+  const url = FILES[id]
+  if (!url) return Promise.resolve(null)
+  let p = scores.get(id)
+  if (!p) {
+    decoder ??= new OfflineAudioContext(2, 1, 48000)
+    const ac = decoder
+    p = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.statusText))))
+      .then((b) => ac.decodeAudioData(b))
+      .then((buf) => (loaded.set(id, buf), buf))
+      .catch(() => {
+        scores.delete(id) // try again next time
+        return null
+      })
+    scores.set(id, p)
+  }
+  return p
+}
+const loaded = new Map<MusicId, AudioBuffer>()
+function scheduleScore(buf: AudioBuffer, ctx: BaseAudioContext, out: AudioNode, start: number, seconds: number): () => void {
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  src.loop = seconds > buf.duration - 0.2
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(1.35, start)
+  src.connect(g)
+  g.connect(out)
+  src.start(start)
+  src.stop(start + seconds + 0.5)
+  return () => {
+    try { src.stop() } catch { /* already stopped */ }
+    src.disconnect()
+    g.disconnect()
+  }
 }
 
 type Note = [number, number] // [midi, quarters]; 0 = rest
@@ -31,7 +83,7 @@ interface Track {
 
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12)
 
-const TRACKS: Record<Exclude<MusicId, 'jingle'>, Track> = {
+const TRACKS: Record<Exclude<MusicId, 'jingle' | 'magic' | 'space' | 'sparkle'>, Track> = {
   // Auld Lang Syne (traditional, public domain)
   auld: {
     q: 0.43,
@@ -244,7 +296,13 @@ function gong(ctx: BaseAudioContext, out: AudioNode, t: number, nodes: Nodes) {
 /** Schedules the festival tune from `start` covering at least `seconds`. Returns a stop function. */
 export function scheduleMusic(id: MusicId, ctx: BaseAudioContext, out: AudioNode, start: number, seconds: number): () => void {
   if (id === 'jingle') return scheduleJingle(ctx, out, start, seconds)
-  const tr = TRACKS[id] ?? TRACKS.celebration
+  if (FILES[id]) {
+    const buf = loaded.get(id)
+    // not loaded (offline?): fall back to the synthesised celebration tune
+    if (buf) return scheduleScore(buf, ctx, out, start, seconds)
+    id = 'celebration'
+  }
+  const tr = TRACKS[id as keyof typeof TRACKS] ?? TRACKS.celebration
   const nodes: Nodes = []
   const loopQ = tr.melody.reduce((s, n) => s + n[1], 0)
   const loopS = loopQ * tr.q

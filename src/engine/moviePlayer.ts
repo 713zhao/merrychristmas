@@ -5,7 +5,7 @@
 import { audioContext, startMix } from './audioMix'
 import { FaceMovie, drawKey, movieTime, prepareFace, type MovieTemplate } from './faceMovie'
 import { extForMime, pickMime } from './media'
-import { scheduleMusic, type MusicId } from './music'
+import { loadMusic, scheduleMusic, type MusicId } from './music'
 import { SparklePortrait, type SparkleTheme } from './sparklePortrait'
 
 export interface MoviePlayer {
@@ -47,6 +47,7 @@ export async function templatePlayer(tpl: MovieTemplate, photo: HTMLImageElement
   if (!face) throw new NoFaceError()
   const movie = await FaceMovie.create(tpl, face, { qrUrl, font })
   void import('mediabunny') // the saver, fetched while the user watches
+  void loadMusic(tpl.music)
   const v = movie.video
   let ended = 0
   return {
@@ -119,6 +120,7 @@ export async function sparklePlayer(photo: HTMLImageElement | HTMLCanvasElement,
   const sp = await SparklePortrait.create(photo, theme, qrUrl)
   if (!sp) throw new NoFaceError()
   void import('mediabunny')
+  void loadMusic(music)
   return {
     canvas: sp.canvas,
     duration: sp.duration,
@@ -217,6 +219,7 @@ export async function recordMovie(p: MoviePlayer, onProgress: (x: number) => voi
 /** Music for the whole movie, rendered offline (sample-exact, no waiting). */
 async function renderMusic(music: MusicId, seconds: number): Promise<AudioBuffer> {
   const rate = 48000
+  await loadMusic(music)
   const oac = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate)
   const g = oac.createGain()
   g.gain.value = 0.6

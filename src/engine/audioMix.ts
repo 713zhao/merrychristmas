@@ -1,7 +1,7 @@
 // Mixes the voice track / clip audio / synthesised BGM into one destination:
 // the speakers for preview, or a MediaStream for video export.
 
-import { scheduleMusic, type MusicId } from './music'
+import { loadMusic, scheduleMusic, type MusicId } from './music'
 import type { AudioFeatures } from './layers'
 
 let ctx: AudioContext | null = null
@@ -67,6 +67,7 @@ export interface MixHandle {
 export async function startMix(opts: MixOptions): Promise<MixHandle> {
   const ac = audioContext()
   if (ac.state !== 'running') await ac.resume()
+  if (opts.bgm.enabled && opts.bgm.music) await loadMusic(opts.bgm.music)
   const master = ac.createGain()
   master.connect(opts.destination)
   const analyser = ac.createAnalyser()

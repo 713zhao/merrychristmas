@@ -58,7 +58,7 @@ function moviesFor(f: Festival): MovieKind[] {
       blurb: 'A rocket bursts into thousands of sparks that become a 3D portrait of you, then explode into your greeting.',
       poster: `${BASE}movies/sparkle-poster.jpg`,
       prime: () => warmUpFaces(),
-      make: (photo) => sparklePlayer(photo, sparkleTheme(f), qr, f.music),
+      make: (photo) => sparklePlayer(photo, sparkleTheme(f), qr, 'sparkle'),
     },
   ]
   if (f.id === 'newyear') {
