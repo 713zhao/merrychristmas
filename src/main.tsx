@@ -12,10 +12,12 @@ import { SITE_NAME, qrUrlFor } from './site'
 import { getState } from './store'
 import { ensureQr } from './engine/qrBadge'
 import { installNativeShare } from './native'
+import { startAutoUpdate } from './services/autoUpdate'
 
 installNativeShare()
 void ensureQr(qrUrlFor(getState().festival))
 startPresence()
+startAutoUpdate()
 
 const TITLES: Record<string, string> = {
   '/create': `Create your greeting · ${SITE_NAME}`,
