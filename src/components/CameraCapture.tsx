@@ -53,6 +53,39 @@ export function CameraCapture() {
     if (!useStore.getState().subject) void startCamera()
   }, [])
 
+  // save battery: the camera goes off after a minute without a touch, and while the
+  // app is in the background (one tap brings it back)
+  const [paused, setPaused] = useState(false)
+  useEffect(() => {
+    if (!cameraActive) return
+    let lastTouch = performance.now()
+    const touched = () => (lastTouch = performance.now())
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const
+    evs.forEach((e) => window.addEventListener(e, touched, { passive: true }))
+    const idle = () => {
+      const s = useStore.getState()
+      return s.recordingElapsed === null && s.countdown === null && !s.exporting
+    }
+    const id = setInterval(() => {
+      if (idle() && performance.now() - lastTouch > 60_000) {
+        stopCamera()
+        setPaused(true)
+      }
+    }, 5000)
+    const vis = () => {
+      if (document.hidden && idle()) {
+        stopCamera()
+        setPaused(true)
+      }
+    }
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      clearInterval(id)
+      evs.forEach((e) => window.removeEventListener(e, touched))
+      document.removeEventListener('visibilitychange', vis)
+    }
+  }, [cameraActive]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // the camera may have been opened in picture mode (no microphone): when switching
   // to video, reopen it with the mic so the recording has your voice; switching
   // back to picture releases the mic again
@@ -162,8 +195,8 @@ export function CameraCapture() {
     <div className="space-y-3">
       {!cameraActive ? (
         <div className="grid gap-2 sm:grid-cols-2">
-          <button type="button" className="btn-primary" disabled={starting} onClick={() => startCamera()}>
-            {starting ? 'Starting camera…' : subject ? '📷 Retake with camera' : '📷 Open camera'}
+          <button type="button" className="btn-primary" disabled={starting} onClick={() => (setPaused(false), startCamera())}>
+            {starting ? 'Starting camera…' : subject ? '📷 Retake with camera' : paused ? '📷 Camera paused to save battery: tap to resume' : '📷 Open camera'}
           </button>
           <DropZone
             accept={mode === 'video' ? 'video/*,image/png,image/jpeg,image/webp' : 'image/png,image/jpeg,image/webp'}

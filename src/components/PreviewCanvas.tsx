@@ -37,14 +37,19 @@ export function PreviewCanvas() {
     const t0 = performance.now()
     let raf = 0
     let last = 0
+    // nothing is drawn while the preview is scrolled out of view
+    let onScreen = true
+    const io = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting))
+    if (canvasRef.current) io.observe(canvasRef.current)
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
-      // ~30 fps is plenty for the preview and halves the work (phones stay cool)
-      if (now - last < 30) return
+      // ~30 fps is plenty for the preview and halves the work (phones stay cool);
+      // the live camera draws at ~24 fps, since each frame has to be copied off the GPU
+      if (now - last < (live.video ? 40 : 30)) return
       last = now
       const s = getState()
       const c = canvasRef.current
-      if (!c || s.exporting) return
+      if (!c || s.exporting || (!onScreen && s.recordingElapsed === null)) return
       const ctx = c.getContext('2d')
       if (!ctx) return
       const t = (performance.now() - t0) / 1000
@@ -83,7 +88,10 @@ export function PreviewCanvas() {
       })
     }
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
   }, [])
 
   // wheel-to-resize needs a non-passive listener

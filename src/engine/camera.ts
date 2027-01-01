@@ -19,7 +19,8 @@ export async function openCamera(opts: { facing?: 'user' | 'environment'; audio?
   if (!mediaSupported()) throw new CameraError('This browser cannot access the camera. Please upload a photo instead.')
   closeCamera()
   const token = ++seq
-  const video = { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }
+  // 720p is plenty (the preview is 600 px wide) and far cheaper to process than 1080p
+  const video = { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
   let s: MediaStream
   try {
     s = await navigator.mediaDevices.getUserMedia({ video, audio: !!opts.audio })

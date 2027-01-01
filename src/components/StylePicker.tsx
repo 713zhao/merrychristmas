@@ -40,8 +40,12 @@ export function StylePicker() {
   const tiles = useRef(new Map<FaceStyle, HTMLCanvasElement>())
   const aiTile = useRef<HTMLCanvasElement>(null)
 
-  // redraw the thumbnails: every ~0.7 s while the picture moves, else when it changes
+  const section = useRef<HTMLElement>(null)
+  // redraw the thumbnails: every ~1.5 s while the picture moves (and is on screen), else when it changes
   useEffect(() => {
+    let onScreen = true
+    const io = new IntersectionObserver(([e]) => (onScreen = e.isIntersecting))
+    if (section.current) io.observe(section.current)
     const raw = document.createElement('canvas')
     const out = document.createElement('canvas')
     let lastKey = ''
@@ -49,13 +53,13 @@ export function StylePicker() {
     let raf = 0
     const draw = () => {
       raf = requestAnimationFrame(draw)
-      if (getState().exporting) return
+      if (getState().exporting || !onScreen) return
       const cur = currentSource()
       if (!cur) return
       const now = performance.now()
       const s = getState()
       const key = `${s.subject?.url ?? ''}|${s.cameraActive}|${cur.src instanceof HTMLImageElement ? cur.src.src : 'v'}`
-      if (key === lastKey && (!cur.moving || now - lastAt < 700)) return
+      if (key === lastKey && (!cur.moving || now - lastAt < 1500)) return
       lastKey = key
       lastAt = now
       // square crop, biased towards the top where the face usually is
@@ -85,12 +89,15 @@ export function StylePicker() {
       }
     }
     raf = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
   }, [])
 
   const busy = !!ai.busy
   return (
-    <section className="card space-y-2 p-3" aria-label="Pick your look">
+    <section ref={section} className="card space-y-2 p-3" aria-label="Pick your look">
       <div className="flex items-baseline justify-between gap-2 px-1">
         <h3 className="label">✨ Pick your look</h3>
         <span className="text-xs text-white/60">Instant styles run on your phone</span>

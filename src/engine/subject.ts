@@ -78,9 +78,9 @@ export class SubjectProcessor {
     const now = performance.now()
     const want = opts.removeBg || opts.needFaces
     if (want && ready) {
-      // Adaptive: never spend more than ~40% of the time on vision, so the UI,
-      // timers and recording stay smooth on slow phones.
-      const interval = Math.max(30, this.visionCost * 1.5)
+      // At most ~12 passes a second (the mask and landmarks are reused in between),
+      // and never more than ~30% of the time, so phones stay cool and the UI smooth.
+      const interval = Math.max(80, this.visionCost * 2.5)
       const due = opts.isStatic ? key !== this.staticKey : now - this.lastVision > interval
       if (due) {
         this.lastVision = now
